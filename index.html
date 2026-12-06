@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CHAI WALA 3D — Shop Management</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>CHAI WALA 3D — Premium Cafe Tycoon</title>
 <style>
   * {
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
   html, body {
     margin: 0;
@@ -16,294 +17,452 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #1b120c;
+    background: #1f140d;
     font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
     color: #fff7ed;
+    touch-action: none;
   }
-  #game-canvas {
-    display: block;
+  #webgl-container {
+    position: fixed;
+    inset: 0;
     width: 100%;
     height: 100%;
+  }
+  #labels-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 6;
+  }
+
+  /* 3D Projected World Labels */
+  .world-bubble {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: rgba(255, 252, 245, 0.96);
+    color: #1c1917;
+    border: 2.5px solid #22c55e;
+    border-radius: 12px;
+    padding: 5px 10px 7px 10px;
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.38);
+    text-align: center;
+    transition: border-color 0.2s ease;
+  }
+  .world-bubble .sub-tbl {
+    display: block;
+    font-size: 9.5px;
+    color: #78350f;
+    font-weight: 700;
+  }
+  .world-bubble .pbar {
+    height: 4px;
+    background: #e7e5e4;
+    border-radius: 2px;
+    margin-top: 3px;
+    overflow: hidden;
+  }
+  .world-bubble .pfill {
+    height: 100%;
+    background: #22c55e;
+    width: 100%;
+  }
+
+  .station-tag {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: rgba(30, 18, 10, 0.9);
+    color: #fef3c7;
+    border: 1.8px solid #f59e0b;
+    border-radius: 10px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    text-align: center;
+  }
+  .station-tag .bbar {
+    height: 4px;
+    background: #292524;
+    border-radius: 2px;
+    margin-top: 3px;
+    overflow: hidden;
+  }
+  .station-tag .bfill {
+    height: 100%;
+    background: #22c55e;
+    width: 0%;
+  }
+
+  .rider-tag {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: rgba(15, 23, 42, 0.94);
+    color: #f8fafc;
+    border: 2px solid #38bdf8;
+    border-radius: 12px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+    text-align: center;
+  }
+  .rider-tag .r-timer {
+    color: #fbbf24;
+    font-size: 10.5px;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .float-popup {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-weight: 900;
+    font-size: 15px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 2px #000;
+    white-space: nowrap;
   }
 
   /* Top HUD Bar */
   #hud-top {
     position: fixed;
-    top: 14px;
-    left: 14px;
-    right: 14px;
+    top: 10px;
+    left: 10px;
+    right: 10px;
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     pointer-events: none;
-    z-index: 10;
-    gap: 12px;
+    z-index: 15;
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .hud-group {
     display: flex;
-    gap: 10px;
+    gap: 7px;
     flex-wrap: wrap;
     pointer-events: auto;
+    align-items: center;
   }
   .hud-pill {
-    background: rgba(28, 17, 10, 0.86);
-    border: 2px solid #d97706;
-    border-radius: 14px;
-    padding: 8px 14px;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    background: rgba(32, 20, 12, 0.9);
+    border: 2px solid #f59e0b;
+    border-radius: 13px;
+    padding: 6px 11px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
     backdrop-filter: blur(6px);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     font-weight: 700;
-    font-size: 14px;
   }
   .hud-pill .label {
-    color: #fbbf24;
-    font-size: 11px;
+    color: #fcd34d;
+    font-size: 9.5px;
     text-transform: uppercase;
-    letter-spacing: 0.7px;
+    letter-spacing: 0.6px;
     display: block;
   }
   .hud-pill .val {
-    font-size: 17px;
+    font-size: 15px;
     color: #fffbeb;
+  }
+  .hud-pill.gold .val {
+    color: #facc15;
+    text-shadow: 0 0 8px rgba(250, 204, 21, 0.45);
   }
   #rush-badge {
     background: linear-gradient(135deg, #dc2626, #ea580c);
     border: 2px solid #fde047;
-    border-radius: 14px;
-    padding: 8px 16px;
-    font-weight: 800;
-    font-size: 14px;
-    letter-spacing: 0.6px;
-    box-shadow: 0 0 22px rgba(234, 88, 12, 0.75);
+    border-radius: 13px;
+    padding: 7px 13px;
+    font-weight: 900;
+    font-size: 12.5px;
+    letter-spacing: 0.5px;
+    box-shadow: 0 0 20px rgba(234, 88, 12, 0.8);
     display: none;
-    animation: pulseRush 0.9s infinite alternate;
+    animation: pulseRush 0.85s infinite alternate;
   }
   @keyframes pulseRush {
     from { transform: scale(1); }
-    to { transform: scale(1.05); }
+    to { transform: scale(1.06); }
   }
 
-  /* Control Buttons */
   .btn {
-    background: linear-gradient(180deg, #f59e0b, #b45309);
+    background: linear-gradient(180deg, #fbbf24, #d97706);
     color: #1c1008;
-    border: 2px solid #fde68a;
-    border-radius: 11px;
-    padding: 8px 13px;
+    border: 2px solid #fef08a;
+    border-radius: 12px;
+    padding: 9px 13px;
     font-weight: 800;
     font-size: 12.5px;
     cursor: pointer;
     box-shadow: 0 4px 12px rgba(0,0,0,0.4);
     transition: transform 0.1s ease, filter 0.15s ease;
+    min-height: 40px;
   }
-  .btn:hover {
-    filter: brightness(1.08);
-    transform: translateY(-1px);
-  }
-  .btn:active {
-    transform: translateY(1px);
-  }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:active { transform: translateY(1px); }
   .btn.secondary {
     background: linear-gradient(180deg, #44403c, #292524);
     color: #fef3c7;
     border-color: #a8a29e;
   }
   .btn.active-mode {
-    background: linear-gradient(180deg, #10b981, #047857);
+    background: linear-gradient(180deg, #22c55e, #15803d);
     color: #ecfdf5;
-    border-color: #a7f3d0;
+    border-color: #bbf7d0;
+  }
+  .btn.reward-ready {
+    background: linear-gradient(180deg, #ec4899, #be185d);
+    color: #fff;
+    border-color: #fbcfe8;
+    animation: pulseRush 0.9s infinite alternate;
   }
 
-  /* Bottom Bar: Tray + Outfit + Controls Hint */
+  /* Bottom Bar & Mobile Controls */
   #hud-bottom {
     position: fixed;
-    bottom: 14px;
-    left: 14px;
-    right: 14px;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
     pointer-events: none;
-    z-index: 10;
-    gap: 12px;
+    z-index: 15;
+    gap: 10px;
   }
   #tray-panel {
-    background: rgba(28, 17, 10, 0.88);
-    border: 2px solid #d97706;
-    border-radius: 16px;
-    padding: 10px 14px;
+    background: rgba(32, 20, 12, 0.9);
+    border: 2px solid #f59e0b;
+    border-radius: 15px;
+    padding: 9px 13px;
     pointer-events: auto;
     box-shadow: 0 8px 22px rgba(0,0,0,0.5);
-    min-width: 245px;
+    min-width: 220px;
+    max-width: 340px;
   }
   #tray-title {
-    font-size: 11px;
+    font-size: 10.5px;
     text-transform: uppercase;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.7px;
     color: #fbbf24;
     font-weight: 800;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
     display: flex;
     justify-content: space-between;
   }
   #tray-slots {
     display: flex;
-    gap: 8px;
-    min-height: 38px;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-height: 34px;
     align-items: center;
   }
   .tray-chip {
     background: #3b2314;
     border: 1.5px solid #f59e0b;
-    border-radius: 9px;
-    padding: 5px 10px;
-    font-size: 12px;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 11.5px;
     font-weight: 700;
     color: #fef3c7;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
   }
   .tray-empty {
-    color: #a8a29e;
-    font-size: 12px;
+    color: #d6d3d1;
+    font-size: 11px;
     font-style: italic;
   }
 
   #outfit-panel {
-    background: rgba(28, 17, 10, 0.88);
-    border: 2px solid #d97706;
-    border-radius: 16px;
-    padding: 10px 14px;
+    background: rgba(32, 20, 12, 0.9);
+    border: 2px solid #f59e0b;
+    border-radius: 15px;
+    padding: 8px 12px;
     pointer-events: auto;
     box-shadow: 0 8px 22px rgba(0,0,0,0.5);
   }
   #outfit-title {
-    font-size: 11px;
+    font-size: 10px;
     text-transform: uppercase;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.7px;
     color: #fbbf24;
     font-weight: 800;
-    margin-bottom: 7px;
+    margin-bottom: 6px;
   }
   .swatch-row {
     display: flex;
-    gap: 8px;
+    gap: 7px;
     align-items: center;
   }
   .swatch {
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    border: 2.5px solid #fffbeb;
+    border: 2px solid #fffbeb;
     cursor: pointer;
     box-shadow: 0 2px 6px rgba(0,0,0,0.5);
-    transition: transform 0.12s ease;
   }
-  .swatch:hover { transform: scale(1.14); }
   .swatch.selected {
     outline: 3px solid #fde047;
     transform: scale(1.12);
   }
 
-  #controls-tip {
-    background: rgba(28, 17, 10, 0.84);
-    border: 1.5px solid rgba(251, 191, 36, 0.45);
-    border-radius: 14px;
-    padding: 9px 13px;
-    font-size: 11.5px;
-    line-height: 1.45;
-    color: #fde68a;
-    max-width: 310px;
+  /* Large Responsive Mobile Joystick & Action Button */
+  #joystick-zone {
+    position: fixed;
+    bottom: 84px;
+    left: 18px;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    background: rgba(255, 247, 237, 0.14);
+    border: 2.5px solid rgba(251, 191, 36, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: 18;
     pointer-events: auto;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  #controls-tip b { color: #ffffff; }
+  #joystick-knob {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fde047, #d97706);
+    border: 2.5px solid #fffbeb;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+    transform: translate(0px, 0px);
+    pointer-events: none;
+  }
 
-  /* Floating Toast Message */
+  #action-btn-mobile {
+    position: fixed;
+    bottom: 92px;
+    right: 18px;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #4ade80, #15803d);
+    border: 3px solid #dcfce7;
+    color: #fff;
+    font-weight: 900;
+    font-size: 13px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.55);
+    z-index: 18;
+    pointer-events: auto;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.15;
+  }
+  #action-btn-mobile:active {
+    transform: scale(0.94);
+  }
+
+  @media (max-width: 768px) {
+    #outfit-panel { display: none; }
+    #tray-panel { min-width: 170px; max-width: 240px; padding: 7px 10px; }
+    .hud-pill { padding: 5px 8px; }
+    .hud-pill .val { font-size: 13px; }
+    .btn { padding: 7px 10px; font-size: 11.5px; min-height: 36px; }
+  }
+
   #toast {
     position: fixed;
-    top: 76px;
+    top: 72px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(24, 14, 8, 0.94);
+    background: rgba(24, 14, 8, 0.95);
     border: 2px solid #fbbf24;
     color: #fef3c7;
     padding: 8px 18px;
     border-radius: 999px;
-    font-weight: 700;
+    font-weight: 800;
     font-size: 13px;
-    z-index: 20;
+    z-index: 25;
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.25s ease;
     box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+    text-align: center;
   }
   #toast.show { opacity: 1; }
 
-  /* Upgrade / Shop Modal */
+  /* Upgrade & Daily Reward Modal */
   #modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.68);
+    background: rgba(0, 0, 0, 0.72);
     display: none;
     align-items: center;
     justify-content: center;
     z-index: 30;
-    padding: 16px;
+    padding: 14px;
   }
   #modal-backdrop.open { display: flex; }
   .modal-card {
     background: #23150c;
     border: 2.5px solid #f59e0b;
     border-radius: 20px;
-    max-width: 540px;
+    max-width: 580px;
     width: 100%;
-    padding: 22px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 20px;
     box-shadow: 0 18px 48px rgba(0,0,0,0.75);
   }
-  .modal-card h2 {
-    margin: 0 0 6px 0;
-    color: #fbbf24;
-    font-size: 20px;
-  }
-  .modal-card p {
-    margin: 0 0 16px 0;
-    color: #e7e5e4;
-    font-size: 13px;
-  }
+  .modal-card h2 { margin: 0 0 6px 0; color: #fbbf24; font-size: 20px; }
+  .modal-card p { margin: 0 0 14px 0; color: #e7e5e4; font-size: 12.5px; }
   .upgrade-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 520px) {
+    .upgrade-grid { grid-template-columns: 1fr; }
   }
   .upgrade-item {
     background: #331f12;
     border: 1.5px solid #b45309;
     border-radius: 14px;
-    padding: 12px;
+    padding: 11px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 8px;
+    gap: 7px;
   }
-  .upgrade-item .u-name { font-weight: 800; color: #fef3c7; font-size: 14px; }
-  .upgrade-item .u-desc { color: #d6d3d1; font-size: 11.5px; }
-  .upgrade-item .u-cost { color: #fbbf24; font-weight: 800; font-size: 13px; }
+  .upgrade-item .u-name { font-weight: 800; color: #fef3c7; font-size: 13.5px; }
+  .upgrade-item .u-desc { color: #d6d3d1; font-size: 11px; }
+  .upgrade-item .u-cost { color: #facc15; font-weight: 800; font-size: 13px; }
 </style>
 </head>
 <body>
-<canvas id="game-canvas"></canvas>
+<div id="webgl-container"></div>
+<div id="labels-layer"></div>
 
 <div id="hud-top">
   <div class="hud-group">
+    <div class="hud-pill gold">
+      <div>
+        <span class="label">Coins</span>
+        <span class="val" id="hud-cash">₹180</span>
+      </div>
+    </div>
     <div class="hud-pill">
       <div>
-        <span class="label">Cash</span>
-        <span class="val" id="hud-cash">₹120</span>
+        <span class="label">Rating</span>
+        <span class="val" id="hud-rating">⭐ 4.9</span>
       </div>
     </div>
     <div class="hud-pill">
@@ -314,28 +473,38 @@
     </div>
     <div class="hud-pill">
       <div>
-        <span class="label">Litter</span>
+        <span class="label">Rubbish</span>
         <span class="val" id="hud-litter">0</span>
       </div>
     </div>
     <div class="hud-pill">
       <div>
-        <span class="label">Shop Day / Clock</span>
+        <span class="label">Day / Clock</span>
         <span class="val" id="hud-clock">Day 1 • 08:00</span>
       </div>
     </div>
-    <div id="rush-badge">🔥 RUSH HOUR! 1.5x TIPS</div>
+    <div id="rush-badge">🔥 RUSH HOUR! 5 CUSTOMERS • 1.5x TIPS</div>
   </div>
 
   <div class="hud-group">
+    <button class="btn reward-ready" id="btn-daily">🎁 Daily Gift</button>
     <button class="btn" id="btn-upgrades">⚡ Upgrades</button>
     <button class="btn active-mode" id="btn-drone">🤖 Drones: ON</button>
-    <button class="btn secondary" id="btn-rush">🔥 Trigger Rush</button>
-    <button class="btn secondary" id="btn-sound">🔊 SFX: ON</button>
+    <button class="btn secondary" id="btn-rush">🔥 Rush Hour</button>
+    <button class="btn secondary" id="btn-sound">🔊 SFX</button>
   </div>
 </div>
 
 <div id="toast"></div>
+
+<div id="joystick-zone" title="Drag to move Chai Wala">
+  <div id="joystick-knob"></div>
+</div>
+
+<button id="action-btn-mobile" title="Brew, Serve, Load Scooter, or Sweep">
+  <span>⚡ ACT</span>
+  <span style="font-size:9.5px;font-weight:700;opacity:0.9;">SPACE / TAP</span>
+</button>
 
 <div id="hud-bottom">
   <div id="tray-panel">
@@ -343,30 +512,24 @@
       <span>Serving Tray</span>
       <span id="tray-count">0 / 4</span>
     </div>
-    <div id="tray-slots"><span class="tray-empty">Walk near Kettle or Samosa/Bun station to brew &amp; load</span></div>
+    <div id="tray-slots"><span class="tray-empty">Walk to Chai Kettle, Burger Grill, or Pizza Oven</span></div>
   </div>
 
   <div id="outfit-panel">
-    <div id="outfit-title">Chai Wala Outfit Color</div>
+    <div id="outfit-title">Chai Wala Outfit</div>
     <div class="swatch-row" id="outfit-swatches"></div>
-  </div>
-
-  <div id="controls-tip">
-    <b>Move:</b> WASD / Arrow Keys or Click/Tap floor<br/>
-    <b>Interact:</b> Space / E or Click nearby station/customer/scooter<br/>
-    <b>Drones</b> auto-collect trash from floor into 4 corner dustbins!
   </div>
 </div>
 
 <div id="modal-backdrop">
   <div class="modal-card">
-    <h2>Chai Stall Upgrades</h2>
-    <p>Reinvest your earnings to speed up brewing, expand your tray, and boost drone efficiency.</p>
+    <h2>Cafe Tycoon Upgrades &amp; Expansion</h2>
+    <p>Upgrade your kitchen equipment, furniture, drones, or expand the cafe hall!</p>
     <div class="upgrade-grid">
       <div class="upgrade-item">
         <div>
-          <div class="u-name">Faster Brass Kettle</div>
-          <div class="u-desc">Brews Masala Chai &amp; snacks 25% faster.</div>
+          <div class="u-name">Faster Kitchen Appliances</div>
+          <div class="u-desc">Brews Chai, Burgers &amp; Pizzas 25% faster.</div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span class="u-cost" id="cost-brew">₹100</span>
@@ -386,7 +549,7 @@
       <div class="upgrade-item">
         <div>
           <div class="u-name">Turbo Cleaning Drones</div>
-          <div class="u-desc">Faster flight speed &amp; larger bin capacity.</div>
+          <div class="u-desc">Faster flight speed &amp; larger dustbin capacity.</div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span class="u-cost" id="cost-drone">₹120</span>
@@ -395,12 +558,22 @@
       </div>
       <div class="upgrade-item">
         <div>
-          <div class="u-name">Spiced Tip Jar</div>
-          <div class="u-desc">+20% payout on every order served.</div>
+          <div class="u-name">Premium Furniture &amp; Tips</div>
+          <div class="u-desc">Upgrades dining tables/chairs &amp; boosts tips +25%.</div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="u-cost" id="cost-tip">₹150</span>
-          <button class="btn" id="buy-tip">Upgrade</button>
+          <span class="u-cost" id="cost-furniture">₹150</span>
+          <button class="btn" id="buy-furniture">Upgrade</button>
+        </div>
+      </div>
+      <div class="upgrade-item" style="grid-column: 1 / -1;">
+        <div>
+          <div class="u-name">Cafe Shop Expansion (Extra VIP Dining Wing)</div>
+          <div class="u-desc">Unlocks Table 5 &amp; Table 6, expands seating &amp; increases customer flow!</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="u-cost" id="cost-expand">₹250</span>
+          <button class="btn" id="buy-expand">Expand Shop</button>
         </div>
       </div>
     </div>
@@ -410,12 +583,19 @@
   </div>
 </div>
 
+<!-- Three.js r128 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
-  const canvas = document.getElementById('game-canvas');
-  const ctx = canvas.getContext('2d');
+  if (typeof THREE === 'undefined') {
+    document.getElementById('webgl-container').innerHTML =
+      '<div style="padding:40px;color:#fde68a;font-size:18px;text-align:center;">Three.js failed to load. Please check your internet connection and reload in Chrome.</div>';
+    return;
+  }
 
-  // Audio synthesizer (Web Audio API, no external files required)
+  // =========================================================================
+  // 1. WEB AUDIO SYNTHESIZER (ORIGINAL SOUND EFFECTS)
+  // =========================================================================
   const SoundFX = (() => {
     let enabled = true;
     let ac = null;
@@ -450,265 +630,820 @@
       serve() { tone(587.33, 0.08, 'triangle', 0.09, 0); tone(783.99, 0.14, 'triangle', 0.09, 0.07); },
       clean() { tone(360, 0.07, 'sine', 0.05, 0); },
       rush() { tone(440, 0.12, 'sawtooth', 0.06, 0); tone(554.37, 0.12, 'sawtooth', 0.06, 0.1); tone(659.25, 0.18, 'sawtooth', 0.06, 0.2); },
+      reward() { tone(523.25, 0.09, 'triangle', 0.09, 0); tone(659.25, 0.09, 'triangle', 0.09, 0.08); tone(783.99, 0.16, 'triangle', 0.09, 0.16); },
       error() { tone(190, 0.14, 'sawtooth', 0.06, 0); }
     };
   })();
 
-  // Toast helper
   let toastTimer = null;
   function showToast(msg) {
     const el = document.getElementById('toast');
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
   }
 
-  // World coordinate system (Shop floor spans x: [-520, 520], y: [-340, 340])
-  const WORLD = {
-    minX: -520,
-    maxX: 520,
-    minY: -340,
-    maxY: 340
-  };
+  // =========================================================================
+  // 2. GAME CONFIGURATION & STATE
+  // =========================================================================
+  const BOUNDS = { minX: -10.8, maxX: 10.8, minZ: -7.5, maxZ: 7.5 };
 
-  // 45-degree Pizza Ready style top-down projection
-  // Slight vertical foreshortening + height offset (z) for 3D extrusion
-  const CAM = {
-    scale: 1.0,
-    tiltY: 0.78, // 45-degree overhead-angled projection feel
-    zFactor: 0.86
-  };
-
-  function toScreen(wx, wy, wz = 0) {
-    const cx = canvas.width * 0.5;
-    const cy = canvas.height * 0.53;
-    const sx = cx + (wx) * CAM.scale;
-    const sy = cy + (wy * CAM.tiltY - wz * CAM.zFactor) * CAM.scale;
-    return { x: sx, y: sy };
-  }
-
-  function toWorld(sx, sy) {
-    const cx = canvas.width * 0.5;
-    const cy = canvas.height * 0.53;
-    const wx = (sx - cx) / CAM.scale;
-    const wy = ((sy - cy) / CAM.scale) / CAM.tiltY;
-    return { x: wx, y: wy };
-  }
-
-  function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    // Responsive scale so shop fits cleanly on any screen
-    const sx = canvas.width / 1220;
-    const sy = canvas.height / 820;
-    CAM.scale = Math.max(0.58, Math.min(1.25, Math.min(sx, sy)));
-  }
-  window.addEventListener('resize', resizeCanvas);
-  resizeCanvas();
-
-  // Menu items
   const MENU = {
-    chai: { id: 'chai', name: 'Masala Chai', short: '☕ Chai', price: 25, brewTime: 1.4, color: '#d97706' },
-    samosa: { id: 'samosa', name: 'Crispy Samosa', short: '🥟 Samosa', price: 35, brewTime: 1.7, color: '#eab308' },
-    bun: { id: 'bun', name: 'Bun Maska', short: '🥐 Bun Maska', price: 30, brewTime: 1.2, color: '#f59e0b' }
+    chai:   { id: 'chai',   name: 'Masala Chai',    short: '☕ Chai',   price: 30, brewTime: 1.3, color: '#d97706', hex: 0xd97706 },
+    burger: { id: 'burger', name: 'Classic Burger', short: '🍔 Burger', price: 45, brewTime: 1.6, color: '#ea580c', hex: 0xea580c },
+    pizza:  { id: 'pizza',  name: 'Cheese Pizza',   short: '🍕 Pizza',  price: 55, brewTime: 1.5, color: '#dc2626', hex: 0xdc2626 }
   };
 
-  // Outfit swatches
   const OUTFITS = [
-    { name: 'Marigold Kurta', primary: '#ea580c', accent: '#fde047' },
-    { name: 'Royal Teal', primary: '#0d9488', accent: '#99f6e4' },
-    { name: 'Crimson Festive', primary: '#dc2626', accent: '#fed7aa' },
-    { name: 'Indigo Classic', primary: '#2563eb', accent: '#bfdbfe' },
-    { name: 'Pistachio Mint', primary: '#16a34a', accent: '#dcfce7' },
-    { name: 'Plum Spice', primary: '#9333ea', accent: '#f3e8ff' }
+    { name: 'Marigold Kurta', primary: '#ea580c', accent: '#fde047', pHex: 0xea580c, aHex: 0xfde047 },
+    { name: 'Royal Teal',     primary: '#0d9488', accent: '#99f6e4', pHex: 0x0d9488, aHex: 0x99f6e4 },
+    { name: 'Crimson Spice',  primary: '#dc2626', accent: '#fed7aa', pHex: 0xdc2626, aHex: 0xfed7aa },
+    { name: 'Cobalt Blue',    primary: '#2563eb', accent: '#bfdbfe', pHex: 0x2563eb, aHex: 0xbfdbfe },
+    { name: 'Mint Pistachio', primary: '#16a34a', accent: '#dcfce7', pHex: 0x16a34a, aHex: 0xdcfce7 },
+    { name: 'Plum Royal',     primary: '#9333ea', accent: '#f3e8ff', pHex: 0x9333ea, aHex: 0xf3e8ff }
   ];
 
-  // Game State
   const state = {
-    cash: 120,
+    cash: 180,
+    rating: 4.9,
     served: 0,
     day: 1,
-    timeSec: 0, // 120s per day
+    timeSec: 0,
     rushTimer: 0,
-    rushCooldown: 26,
+    rushCooldown: 28,
     dronesEnabled: true,
+    dailyClaimedDay: 0,
     outfitIndex: 0,
     tray: [],
-    upgrades: {
-      brewLv: 1,
-      trayLv: 1,
-      droneLv: 1,
-      tipLv: 1
-    },
+    upgrades: { brewLv: 1, trayLv: 1, droneLv: 1, furnitureLv: 1, expanded: false },
     targetMove: null,
-    keys: {}
+    joyVec: { x: 0, z: 0 },
+    keys: {},
+    camYaw: 0
   };
 
-  function maxTraySize() {
-    return Math.min(6, 3 + state.upgrades.trayLv);
+  function maxTraySize() { return Math.min(6, 3 + state.upgrades.trayLv); }
+  function brewSpeedMult() { return 1 + (state.upgrades.brewLv - 1) * 0.25; }
+  function tipMult() { return 1 + (state.upgrades.furnitureLv - 1) * 0.25; }
+  function droneSpeed() { return 3.8 + (state.upgrades.droneLv - 1) * 1.1; }
+  function binCapacity() { return 10 + (state.upgrades.droneLv - 1) * 5; }
+
+  // =========================================================================
+  // 3. THREE.JS WEBGL SCENE, LIGHTING, TEXTURES & SOLID OPAQUE 4-WALL CAFE
+  // =========================================================================
+  const container = document.getElementById('webgl-container');
+  const labelsLayer = document.getElementById('labels-layer');
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x2b1d14);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 140);
+  camera.position.set(0, 15.8, 16.2);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  container.appendChild(renderer.domElement);
+
+  // Soft, bright Pizza-Ready style lighting
+  const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x7c4a2d, 0.95);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfff8e7, 1.05);
+  sunLight.position.set(8, 22, 13);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 2048;
+  sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.camera.near = 2;
+  sunLight.shadow.camera.far = 52;
+  const d = 16;
+  sunLight.shadow.camera.left = -d;
+  sunLight.shadow.camera.right = d;
+  sunLight.shadow.camera.top = d;
+  sunLight.shadow.camera.bottom = -d;
+  sunLight.shadow.bias = -0.0005;
+  scene.add(sunLight);
+
+  const warmInteriorLight = new THREE.PointLight(0xffedd5, 0.55, 28);
+  warmInteriorLight.position.set(0, 6.5, -1.5);
+  scene.add(warmInteriorLight);
+
+  // Procedural Beige Tiled Floor Texture
+  function createBeigeTileTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#f5e6d3'; // Warm beige tile
+    g.fillRect(0, 0, 512, 512);
+    g.fillStyle = '#ebd5b9'; // Subtle alternating warm cream-beige tile
+    g.fillRect(0, 0, 256, 256);
+    g.fillRect(256, 256, 256, 256);
+
+    // Subtle tile bevel & grout
+    g.strokeStyle = '#c8ad8d';
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, 250, 250);
+    g.strokeRect(259, 3, 250, 250);
+    g.strokeRect(3, 259, 250, 250);
+    g.strokeRect(259, 259, 250, 250);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(8, 6);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
   }
-  function brewSpeedMult() {
-    return 1 + (state.upgrades.brewLv - 1) * 0.25;
+
+  // Procedural Wood Grain Texture for Furniture
+  function createWoodTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#8b4513';
+    g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#72360c';
+    for (let y = 0; y < 256; y += 16) {
+      g.fillRect(0, y, 256, 5);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
   }
-  function tipMult() {
-    return 1 + (state.upgrades.tipLv - 1) * 0.2;
+  const woodTex = createWoodTexture();
+
+  // Outdoor Cobblestone / Street Plaza around the shop
+  const plazaMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(90, 90),
+    new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.92 })
+  );
+  plazaMesh.rotation.x = -Math.PI / 2;
+  plazaMesh.position.y = -0.35;
+  plazaMesh.receiveShadow = true;
+  scene.add(plazaMesh);
+
+  // Delivery Scooter Roadway on the Right/Front Entrance
+  const roadMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.5, 45),
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
+  );
+  roadMesh.rotation.x = -Math.PI / 2;
+  roadMesh.position.set(15.2, -0.33, 0);
+  roadMesh.receiveShadow = true;
+  scene.add(roadMesh);
+
+  // Dashed road line
+  for (let rz = -18; rz <= 18; rz += 3.2) {
+    const stripe = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.24, 1.5),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    stripe.rotation.x = -Math.PI / 2;
+    stripe.position.set(15.2, -0.32, rz);
+    scene.add(stripe);
   }
-  function droneSpeed() {
-    return 165 + (state.upgrades.droneLv - 1) * 45;
+
+  // Main Cafe Beige Tiled Floor
+  const floorMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(23.0, 0.35, 16.4),
+    new THREE.MeshStandardMaterial({ map: createBeigeTileTexture(), roughness: 0.55 })
+  );
+  floorMesh.position.set(0, -0.175, 0);
+  floorMesh.receiveShadow = true;
+  scene.add(floorMesh);
+
+  // =========================================================================
+  // FOUR SOLID, OPAQUE CREAM & PEACH WALLS (NO ROOF SO INTERIOR IS ALWAYS CLEAR)
+  // =========================================================================
+  const creamWallMat = new THREE.MeshStandardMaterial({ color: 0xfff1dc, roughness: 0.75 }); // Warm Cream
+  const peachWallMat = new THREE.MeshStandardMaterial({ color: 0xfecba1, roughness: 0.72 }); // Warm Peach Wainscoting
+  const trimWoodMat  = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.65 });
+
+  function buildSolidWall(x, z, w, d, h = 3.5) {
+    const grp = new THREE.Group();
+    // Upper Cream Wall
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.62, d), creamWallMat);
+    upper.position.y = h * 0.69;
+    upper.castShadow = true;
+    upper.receiveShadow = true;
+    grp.add(upper);
+
+    // Lower Peach Wainscoting
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, h * 0.38, d + 0.04), peachWallMat);
+    lower.position.y = h * 0.19;
+    lower.castShadow = true;
+    lower.receiveShadow = true;
+    grp.add(lower);
+
+    // Wooden Dado Rail & Top Cap
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.12, d + 0.08), trimWoodMat);
+    rail.position.y = h * 0.38;
+    grp.add(rail);
+
+    const topCap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.14, d + 0.1), trimWoodMat);
+    topCap.position.y = h + 0.05;
+    grp.add(topCap);
+
+    grp.position.set(x, 0, z);
+    scene.add(grp);
+    return grp;
   }
-  function binCapacity() {
-    return 8 + (state.upgrades.droneLv - 1) * 4;
+
+  // 1. Back Wall (North, z = -8.2) - Solid & Opaque
+  buildSolidWall(0, -8.2, 23.6, 0.55, 3.6);
+  // 2. Left Wall (West, x = -11.5) - Solid & Opaque
+  buildSolidWall(-11.5, 0, 0.55, 16.9, 3.6);
+  // 3. Right Wall (East, x = +11.5) with wide Delivery Pickup Archway
+  buildSolidWall(11.5, -4.6, 0.55, 7.6, 3.6);
+  buildSolidWall(11.5, 5.4, 0.55, 6.0, 3.6);
+  // 4. Front Wall (South, z = +8.2) with Customer Entrance Opening
+  buildSolidWall(-6.4, 8.2, 10.6, 0.55, 2.5);
+  buildSolidWall(6.4, 8.2, 10.6, 0.55, 2.5);
+
+  // Decorative Warm Potted Plants & Wall Art Frames
+  function addCornerPlant(x, z) {
+    const pot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.24, 0.45, 12),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 })
+    );
+    pot.position.set(x, 0.225, z);
+    pot.castShadow = true;
+    scene.add(pot);
+
+    const foliage = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.65 })
+    );
+    foliage.position.set(x, 0.68, z);
+    foliage.castShadow = true;
+    scene.add(foliage);
+  }
+  addCornerPlant(-2.6, 7.4);
+  addCornerPlant(2.6, 7.4);
+
+  // =========================================================================
+  // 4. LARGE DARK-NAVY KITCHEN DISPLAY SYSTEM (KDS) TV ON BACK WALL
+  // =========================================================================
+  const kdsCanvas = document.createElement('canvas');
+  kdsCanvas.width = 768; kdsCanvas.height = 384;
+  const kCtx = kdsCanvas.getContext('2d');
+  const kdsTex = new THREE.CanvasTexture(kdsCanvas);
+  kdsTex.encoding = THREE.sRGBEncoding;
+
+  const tvBezelMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.35, metalness: 0.6 });
+  const kdsGroup = new THREE.Group();
+  const kdsFrame = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.75, 0.24), tvBezelMat);
+  kdsFrame.castShadow = true;
+  const kdsScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.3, 2.48),
+    new THREE.MeshBasicMaterial({ map: kdsTex })
+  );
+  kdsScreen.position.z = 0.13;
+  kdsGroup.add(kdsFrame, kdsScreen);
+  kdsGroup.position.set(-3.1, 2.15, -7.82);
+  scene.add(kdsGroup);
+
+  // =========================================================================
+  // 5. SEPARATE ANIMATED ADVERTISEMENT TV ("TRY OUR DELICIOUS BURGER!")
+  // =========================================================================
+  const adCanvas = document.createElement('canvas');
+  adCanvas.width = 640; adCanvas.height = 360;
+  const aCtx = adCanvas.getContext('2d');
+  const adTex = new THREE.CanvasTexture(adCanvas);
+  adTex.encoding = THREE.sRGBEncoding;
+
+  const adGroup = new THREE.Group();
+  const adFrame = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.55, 0.24), tvBezelMat);
+  adFrame.castShadow = true;
+  const adScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.32, 2.3),
+    new THREE.MeshBasicMaterial({ map: adTex })
+  );
+  adScreen.position.z = 0.13;
+  adGroup.add(adFrame, adScreen);
+  adGroup.position.set(3.2, 2.15, -7.82);
+  scene.add(adGroup);
+
+  // =========================================================================
+  // 6. KITCHEN STATIONS (CHAI KETTLE, BURGER GRILL, PIZZA OVEN)
+  // =========================================================================
+  const stations = [
+    { id: 'kettle', itemId: 'chai',   label: '☕ Chai Kettle',  x: -7.5, z: -5.4, progress: 0, active: false },
+    { id: 'grill',  itemId: 'burger', label: '🍔 Burger Grill', x: -4.2, z: -5.4, progress: 0, active: false },
+    { id: 'oven',   itemId: 'pizza',  label: '🍕 Pizza Oven',   x: -0.9, z: -5.4, progress: 0, active: false }
+  ];
+
+  stations.forEach((st, idx) => {
+    const grp = new THREE.Group();
+    const counter = new THREE.Mesh(
+      new THREE.BoxGeometry(2.3, 1.05, 1.55),
+      new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.65 })
+    );
+    counter.position.y = 0.525;
+    counter.castShadow = true;
+    counter.receiveShadow = true;
+    grp.add(counter);
+
+    const marbleTop = new THREE.Mesh(
+      new THREE.BoxGeometry(2.42, 0.12, 1.65),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 })
+    );
+    marbleTop.position.y = 1.1;
+    marbleTop.receiveShadow = true;
+    grp.add(marbleTop);
+
+    if (idx === 0) {
+      // Brass Chai Kettle
+      const kettle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.48, 0.6, 18),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.78, roughness: 0.22 })
+      );
+      kettle.position.y = 1.44;
+      kettle.castShadow = true;
+      const lid = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 14, 10),
+        new THREE.MeshStandardMaterial({ color: 0xfde047, metalness: 0.7, roughness: 0.25 })
+      );
+      lid.position.y = 1.74;
+      grp.add(kettle, lid);
+    } else if (idx === 1) {
+      // Burger Sizzle Grill
+      const grillPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.14, 1.0),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.4 })
+      );
+      grillPlate.position.y = 1.22;
+      const burgerModel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.32, 0.24, 16),
+        new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.5 })
+      );
+      burgerModel.position.set(0, 1.4, 0);
+      burgerModel.castShadow = true;
+      grp.add(grillPlate, burgerModel);
+    } else {
+      // Brick Pizza Oven Dome
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.78, 18, 14, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 })
+      );
+      dome.position.y = 1.15;
+      dome.castShadow = true;
+      const glow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.35, 0.2),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+      );
+      glow.position.set(0, 1.32, 0.68);
+      grp.add(dome, glow);
+    }
+
+    grp.position.set(st.x, 0, st.z);
+    scene.add(grp);
+
+    const tagEl = document.createElement('div');
+    tagEl.className = 'station-tag';
+    tagEl.innerHTML = `<span class="st-title">${st.label}</span><div class="bbar"><div class="bfill"></div></div>`;
+    labelsLayer.appendChild(tagEl);
+    st.tagEl = tagEl;
+    st.fillEl = tagEl.querySelector('.bfill');
+  });
+
+  // =========================================================================
+  // 7. DINING TABLES (WHITE TOPS, WOODEN LEGS, ORANGE & MUSTARD CHAIRS)
+  // =========================================================================
+  const diningTables = [
+    { id: 1, x: -6.2, z: 0.2, unlocked: true, occupiedBy: null },
+    { id: 2, x: -1.6, z: 0.2, unlocked: true, occupiedBy: null },
+    { id: 3, x: -6.2, z: 4.3, unlocked: true, occupiedBy: null },
+    { id: 4, x: -1.6, z: 4.3, unlocked: true, occupiedBy: null },
+    { id: 5, x: 3.2,  z: 0.2, unlocked: false, occupiedBy: null },
+    { id: 6, x: 3.2,  z: 4.3, unlocked: false, occupiedBy: null }
+  ];
+
+  const whiteTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+  const orangeChairMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.55 });
+  const mustardChairMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.55 });
+
+  diningTables.forEach(tbl => {
+    const grp = new THREE.Group();
+
+    // White Tabletop
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.1, 24), whiteTopMat);
+    top.position.y = 0.85;
+    top.castShadow = true;
+    top.receiveShadow = true;
+    grp.add(top);
+
+    // Wooden Central Pedestal & 4 Feet
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.82, 12), trimWoodMat);
+    leg.position.y = 0.41;
+    leg.castShadow = true;
+    grp.add(leg);
+
+    const baseFoot = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.22), trimWoodMat);
+    baseFoot.position.y = 0.04;
+    const baseFoot2 = baseFoot.clone();
+    baseFoot2.rotation.y = Math.PI / 2;
+    grp.add(baseFoot, baseFoot2);
+
+    // Orange & Mustard Chairs (Left & Right)
+    [-1.25, 1.25].forEach((cx, cIdx) => {
+      const chGrp = new THREE.Group();
+      const mat = cIdx === 0 ? orangeChairMat : mustardChairMat;
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.09, 0.54), mat);
+      seat.position.y = 0.48;
+      seat.castShadow = true;
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.55, 0.54), mat);
+      back.position.set(cx < 0 ? -0.22 : 0.22, 0.78, 0);
+      back.castShadow = true;
+      chGrp.add(seat, back);
+
+      // 4 Wooden Chair Legs
+      [[-0.2,-0.2],[0.2,-0.2],[-0.2,0.2],[0.2,0.2]].forEach(([lx, lz]) => {
+        const cLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.46, 8), trimWoodMat);
+        cLeg.position.set(lx, 0.23, lz);
+        chGrp.add(cLeg);
+      });
+      chGrp.position.x = cx;
+      grp.add(chGrp);
+    });
+
+    grp.position.set(tbl.x, 0, tbl.z);
+    grp.visible = tbl.unlocked;
+    scene.add(grp);
+    tbl.mesh = grp;
+  });
+
+  // =========================================================================
+  // 8. FOUR CORNER DUSTBINS & FLYING 3D CLEANING DRONES
+  // =========================================================================
+  const dustbins = [
+    { id: 'bin_nw', x: -10.2, z: -6.9, count: 0, label: 'NW Bin' },
+    { id: 'bin_ne', x:  10.2, z: -6.9, count: 0, label: 'NE Bin' },
+    { id: 'bin_sw', x: -10.2, z:  6.9, count: 0, label: 'SW Bin' },
+    { id: 'bin_se', x:  10.2, z:  6.9, count: 0, label: 'SE Bin' }
+  ];
+
+  dustbins.forEach(bin => {
+    const grp = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.36, 0.92, 16),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.45, roughness: 0.45 })
+    );
+    body.position.y = 0.46;
+    body.castShadow = true;
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.45, 0.055, 10, 20),
+      new THREE.MeshStandardMaterial({ color: 0x22c55e })
+    );
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.92;
+    grp.add(body, rim);
+    grp.position.set(bin.x, 0, bin.z);
+    scene.add(grp);
+
+    const tag = document.createElement('div');
+    tag.className = 'station-tag';
+    labelsLayer.appendChild(tag);
+    bin.tagEl = tag;
+  });
+
+  const drones = [
+    { id: 0, x: -5.5, y: 2.3, z: -1.5, targetLitter: null, carrying: 0, phase: 0 },
+    { id: 1, x:  4.5, y: 2.5, z:  1.8, targetLitter: null, carrying: 0, phase: 2.2 }
+  ];
+
+  drones.forEach(dr => {
+    const grp = new THREE.Group();
+    const hull = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.38, 0.32, 0.22, 16),
+      new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.55, roughness: 0.3 })
+    );
+    hull.castShadow = true;
+    grp.add(hull);
+
+    // 4 Quad-rotor arms & spinning blades
+    const blades = [];
+    [[-0.45,-0.45],[0.45,-0.45],[-0.45,0.45],[0.45,0.45]].forEach(([ax, az]) => {
+      const arm = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.05, 0.07),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b })
+      );
+      arm.position.set(ax * 0.6, 0.05, az * 0.6);
+      arm.rotation.y = Math.atan2(ax, az);
+      grp.add(arm);
+
+      const blade = new THREE.Mesh(
+        new THREE.BoxGeometry(0.48, 0.02, 0.07),
+        new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+      );
+      blade.position.set(ax, 0.14, az);
+      grp.add(blade);
+      blades.push(blade);
+    });
+
+    const cargo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+    );
+    cargo.position.y = -0.26;
+    cargo.visible = false;
+    grp.add(cargo);
+
+    scene.add(grp);
+    dr.mesh = grp;
+    dr.hullMat = hull.material;
+    dr.blades = blades;
+    dr.cargo = cargo;
+  });
+
+  // =========================================================================
+  // 9. BULK PIZZA DELIVERY RIDER & SCOOTER SYSTEM (10, 15, 20, OR 30 PIZZAS)
+  // =========================================================================
+  const delivery = {
+    state: 'arriving', // 'arriving', 'waiting', 'leaving'
+    x: 14.8,
+    z: 14.0,
+    waitX: 13.6,
+    waitZ: 0.8,
+    requiredPizzas: 10,
+    boxedPizzas: 0,
+    timeLeft: 75,
+    maxTime: 75,
+    cooldown: 0
+  };
+
+  // Build 3D Scooter + Rider + Stacked Pizza Boxes
+  const riderGroup = new THREE.Group();
+  const scooterChassis = new THREE.Mesh(
+    new THREE.BoxGeometry(0.85, 0.55, 1.75),
+    new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 })
+  );
+  scooterChassis.position.y = 0.48;
+  scooterChassis.castShadow = true;
+
+  const frontShield = new THREE.Mesh(
+    new THREE.BoxGeometry(0.75, 0.85, 0.25),
+    new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.4 })
+  );
+  frontShield.position.set(0, 0.82, -0.68);
+  frontShield.castShadow = true;
+
+  // Wheels
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+  const wFront = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.22, 14), wheelMat);
+  wFront.rotation.z = Math.PI / 2;
+  wFront.position.set(0, 0.28, -0.65);
+  const wBack = wFront.clone();
+  wBack.position.z = 0.65;
+
+  // Delivery Rider Character on Scooter
+  const riderBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.32, 0.72, 14),
+    new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.5 })
+  );
+  riderBody.position.set(0, 1.05, 0.05);
+  riderBody.castShadow = true;
+  const riderHelmet = new THREE.Mesh(
+    new THREE.SphereGeometry(0.28, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25 })
+  );
+  riderHelmet.position.set(0, 1.56, 0.05);
+  riderHelmet.castShadow = true;
+
+  // Delivery Rack & Stacked Pizza Boxes visual
+  const rack = new THREE.Mesh(
+    new THREE.BoxGeometry(0.8, 0.1, 0.8),
+    new THREE.MeshStandardMaterial({ color: 0x334155 })
+  );
+  rack.position.set(0, 0.82, 0.65);
+
+  const pizzaBoxMeshes = [];
+  for (let b = 0; b < 8; b++) {
+    const pBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.68, 0.11, 0.68),
+      new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.6 })
+    );
+    pBox.position.set(0, 0.93 + b * 0.12, 0.65);
+    pBox.visible = false;
+    pBox.castShadow = true;
+    riderGroup.add(pBox);
+    pizzaBoxMeshes.push(pBox);
+  }
+
+  riderGroup.add(scooterChassis, frontShield, wFront, wBack, riderBody, riderHelmet, rack);
+  riderGroup.position.set(delivery.x, 0, delivery.z);
+  scene.add(riderGroup);
+
+  const riderTag = document.createElement('div');
+  riderTag.className = 'rider-tag';
+  labelsLayer.appendChild(riderTag);
+
+  function startNewDeliveryOrder() {
+    const options = [10, 15, 20, 30];
+    delivery.requiredPizzas = options[Math.floor(Math.random() * options.length)];
+    delivery.boxedPizzas = 0;
+    delivery.maxTime = 50 + delivery.requiredPizzas * 2.5;
+    delivery.timeLeft = delivery.maxTime;
+    delivery.state = 'arriving';
+    delivery.x = 13.6;
+    delivery.z = 14.5;
+    pizzaBoxMeshes.forEach(m => m.visible = false);
+    showToast(`🛵 Delivery Rider arriving! Bulk Order: ${delivery.requiredPizzas} Pizzas!`);
+  }
+  startNewDeliveryOrder();
+
+  // =========================================================================
+  // 10. CHARACTER BUILDER (CHAI WALA & WALK-IN CUSTOMERS)
+  // =========================================================================
+  function createCharacterMesh(shirtHex, accentHex, isPlayer = false) {
+    const root = new THREE.Group();
+
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.45, 20),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.02;
+    root.add(shadow);
+
+    const bodyGroup = new THREE.Group();
+    root.add(bodyGroup);
+
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.52, 10), legMat);
+    legL.position.set(-0.15, 0.26, 0);
+    legL.castShadow = true;
+    const legR = legL.clone();
+    legR.position.x = 0.15;
+    bodyGroup.add(legL, legR);
+
+    const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.55 });
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.76, 16), shirtMat);
+    torso.position.y = 0.85;
+    torso.castShadow = true;
+    bodyGroup.add(torso);
+
+    const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.45 });
+    const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.32, 0.17, 16), accentMat);
+    sash.position.y = 0.72;
+    bodyGroup.add(sash);
+
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.27, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0xfcd34d, roughness: 0.5 })
+    );
+    head.position.y = 1.48;
+    head.castShadow = true;
+    bodyGroup.add(head);
+
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1c1917 });
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), eyeMat);
+    eyeL.position.set(-0.09, 1.52, 0.24);
+    const eyeR = eyeL.clone();
+    eyeR.position.x = 0.09;
+    bodyGroup.add(eyeL, eyeR);
+
+    let trayFoodMeshes = [];
+    if (isPlayer) {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.29, 0.16, 16), accentMat);
+      cap.position.y = 1.71;
+      cap.castShadow = true;
+      bodyGroup.add(cap);
+
+      const tray = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.4, 0.36, 0.05, 18),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.65, roughness: 0.25 })
+      );
+      tray.position.set(0, 0.84, 0.45);
+      tray.castShadow = true;
+      bodyGroup.add(tray);
+
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2;
+        const itemMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.1, 0.08, 0.16, 10),
+          new THREE.MeshStandardMaterial({ color: 0xd97706 })
+        );
+        itemMesh.position.set(Math.cos(angle) * 0.18, 0.94, 0.45 + Math.sin(angle) * 0.18);
+        itemMesh.visible = false;
+        bodyGroup.add(itemMesh);
+        trayFoodMeshes.push(itemMesh);
+      }
+    }
+
+    return { root, bodyGroup, legL, legR, shirtMat, accentMat, trayFoodMeshes };
   }
 
   // Player (Chai Wala)
-  const player = {
-    x: -90,
-    y: -15,
-    z: 0,
-    vx: 0,
-    vy: 0,
-    speed: 255,
-    radius: 18,
-    walkPhase: 0,
-    facing: 1
-  };
+  const player = { x: -3.5, z: -2.5, vx: 0, vz: 0, speed: 6.0, walkPhase: 0, rotY: 0 };
+  const playerChar = createCharacterMesh(OUTFITS[0].pHex, OUTFITS[0].aHex, true);
+  playerChar.root.position.set(player.x, 0, player.z);
+  scene.add(playerChar.root);
 
-  // Stations
-  const stations = [
-    {
-      id: 'kettle',
-      label: 'Chai Kettle',
-      itemId: 'chai',
-      x: -290,
-      y: -150,
-      w: 84,
-      h: 64,
-      h3d: 42,
-      progress: 0,
-      active: false,
-      color: '#b45309'
-    },
-    {
-      id: 'snack',
-      label: 'Samosa & Bun',
-      itemId: 'samosa',
-      x: -165,
-      y: -150,
-      w: 84,
-      h: 64,
-      h3d: 40,
-      progress: 0,
-      active: false,
-      toggleItem: true,
-      color: '#ca8a04'
-    }
-  ];
-
-  // 4 Corner Dustbins
-  const dustbins = [
-    { id: 'bin_nw', x: -465, y: -285, count: 0, label: 'NW Bin' },
-    { id: 'bin_ne', x: 465, y: -285, count: 0, label: 'NE Bin' },
-    { id: 'bin_sw', x: -465, y: 285, count: 0, label: 'SW Bin' },
-    { id: 'bin_se', x: 465, y: 285, count: 0, label: 'SE Bin' }
-  ];
-
-  // 2 Automated Flying Cleaning Drones
-  const drones = [
-    { id: 0, x: -240, y: 40, z: 54, targetLitter: null, carrying: 0, phase: 0 },
-    { id: 1, x: 180, y: 60, z: 62, targetLitter: null, carrying: 0, phase: 2.1 }
-  ];
-
-  // Litter items on floor
+  // =========================================================================
+  // 11. CUSTOMERS, ORDERS, KDS ORDER LOG & RUBBISH
+  // =========================================================================
+  const customers = [];
+  const kdsOrderHistory = []; // Tracks pending, completed (green tick), and late (red indicator)
   const litters = [];
-
-  // Dual-line customer queues (Line A = Left Counter, Line B = Right Counter)
-  const queueSpots = {
-    A: [
-      { x: -135, y: 65 },
-      { x: -135, y: 125 },
-      { x: -135, y: 185 },
-      { x: -135, y: 245 }
-    ],
-    B: [
-      { x: 135, y: 65 },
-      { x: 135, y: 125 },
-      { x: 135, y: 185 },
-      { x: 135, y: 245 }
-    ]
-  };
-
-  const queues = { A: [], B: [] };
-  const exitingCustomers = [];
-
-  // Bulk Delivery Scooter
-  const scooter = {
-    x: 420,
-    y: -185,
-    z: 0,
-    state: 'parked', // 'parked', 'delivering', 'returning'
-    timer: 0,
-    cooldown: 14,
-    crateReady: false
-  };
-
-  // Floating score/status popups
   const popups = [];
 
+  const CUSTOMER_NAMES = ['Aarav', 'Meera', 'Rohan', 'Ananya', 'Karthik', 'Priya', 'Vikram', 'Diya', 'Kabir', 'Neha'];
+  const SHIRT_HEX = [0x3b82f6, 0xec4899, 0x10b981, 0x8b5cf6, 0xf97316, 0x06b6d4];
+
   function addPopup(x, y, z, text, color = '#fde047') {
-    popups.push({ x, y, z, text, color, life: 1.15, maxLife: 1.15 });
+    const el = document.createElement('div');
+    el.className = 'float-popup';
+    el.style.color = color;
+    el.textContent = text;
+    labelsLayer.appendChild(el);
+    popups.push({ x, y, z, el, life: 1.2, maxLife: 1.2 });
   }
 
-  function spawnLitter(x, y) {
-    const clampedX = Math.max(WORLD.minX + 65, Math.min(WORLD.maxX - 65, x + (Math.random() - 0.5) * 34));
-    const clampedY = Math.max(WORLD.minY + 65, Math.min(WORLD.maxY - 65, y + (Math.random() - 0.5) * 34));
-    litters.push({
-      id: Math.random().toString(36).slice(2, 8),
-      x: clampedX,
-      y: clampedY,
-      kind: Math.random() < 0.55 ? 'cup' : 'wrapper',
-      bob: Math.random() * Math.PI * 2
-    });
+  function spawnLitter(x, z) {
+    const cx = Math.max(BOUNDS.minX + 1.4, Math.min(BOUNDS.maxX - 1.4, x + (Math.random() - 0.5) * 1.1));
+    const cz = Math.max(BOUNDS.minZ + 1.4, Math.min(BOUNDS.maxZ - 1.4, z + (Math.random() - 0.5) * 1.1));
+    const isCup = Math.random() < 0.55;
+    const mesh = new THREE.Mesh(
+      isCup ? new THREE.CylinderGeometry(0.14, 0.1, 0.24, 10) : new THREE.DodecahedronGeometry(0.16),
+      new THREE.MeshStandardMaterial({ color: isCup ? 0xfef3c7 : 0xfca5a5, roughness: 0.65 })
+    );
+    mesh.position.set(cx, 0.13, cz);
+    mesh.castShadow = true;
+    scene.add(mesh);
+    litters.push({ id: Math.random().toString(36).slice(2, 8), x: cx, z: cz, mesh });
   }
-
-  const CUSTOMER_NAMES = ['Aarav', 'Meera', 'Rohan', 'Ananya', 'Karthik', 'Priya', 'Vikram', 'Diya'];
-  const SHIRT_COLORS = ['#3b82f6', '#ec4899', '#10b981', '#8b5cf6', '#f97316', '#06b6d4'];
 
   function spawnCustomer() {
-    const lenA = queues.A.length;
-    const lenB = queues.B.length;
-    if (lenA >= 4 && lenB >= 4) return;
-    let lane = 'A';
-    if (lenB < lenA) lane = 'B';
-    else if (lenA === lenB) lane = Math.random() < 0.5 ? 'A' : 'B';
+    const availableTables = diningTables.filter(t => t.unlocked && !t.occupiedBy);
+    if (availableTables.length === 0) return;
 
-    const slotIndex = queues[lane].length;
-    const spot = queueSpots[lane][slotIndex];
+    const maxActive = state.rushTimer > 0 ? 5 : 4;
+    if (customers.filter(c => c.state !== 'leaving').length >= maxActive) return;
+
+    const tbl = availableTables[Math.floor(Math.random() * availableTables.length)];
     const menuKeys = Object.keys(MENU);
-    const chosenId = menuKeys[Math.floor(Math.random() * menuKeys.length)];
+    const wantId = menuKeys[Math.floor(Math.random() * menuKeys.length)];
+    const qty = Math.random() < 0.35 ? 2 : 1;
+    const name = CUSTOMER_NAMES[Math.floor(Math.random() * CUSTOMER_NAMES.length)];
+    const shirtHex = SHIRT_HEX[Math.floor(Math.random() * SHIRT_HEX.length)];
 
-    queues[lane].push({
-      name: CUSTOMER_NAMES[Math.floor(Math.random() * CUSTOMER_NAMES.length)],
-      lane,
-      wantId: chosenId,
-      x: spot.x,
-      y: WORLD.maxY + 45,
-      targetX: spot.x,
-      targetY: spot.y,
-      patience: 1.0, // 1.0 -> 0.0
-      patienceDrain: state.rushTimer > 0 ? 0.028 : 0.017,
-      shirt: SHIRT_COLORS[Math.floor(Math.random() * SHIRT_COLORS.length)],
-      walkPhase: Math.random() * 6
-    });
+    const charMesh = createCharacterMesh(shirtHex, 0xfef08a, false);
+    charMesh.root.position.set(0, 0, 9.6);
+    scene.add(charMesh.root);
+
+    const bubbleEl = document.createElement('div');
+    bubbleEl.className = 'world-bubble';
+    bubbleEl.innerHTML = `<span class="btxt"></span><span class="sub-tbl">Table ${tbl.id}</span><div class="pbar"><div class="pfill"></div></div>`;
+    labelsLayer.appendChild(bubbleEl);
+
+    const orderRecord = {
+      id: Math.random().toString(36).slice(2, 8),
+      customerName: name,
+      tableId: tbl.id,
+      wantId,
+      qty,
+      status: 'pending' // 'pending', 'late', 'completed'
+    };
+    kdsOrderHistory.unshift(orderRecord);
+    if (kdsOrderHistory.length > 6) kdsOrderHistory.pop();
+
+    const cust = {
+      name,
+      table: tbl,
+      wantId,
+      qty,
+      remainingQty: qty,
+      orderRecord,
+      state: 'entering', // 'entering', 'seated', 'leaving'
+      x: (Math.random() - 0.5) * 1.4,
+      z: 9.4,
+      seatX: tbl.x - 1.15,
+      seatZ: tbl.z,
+      patience: 1.0,
+      patienceDrain: state.rushTimer > 0 ? 0.022 : 0.015,
+      walkPhase: Math.random() * 6,
+      charMesh,
+      bubbleEl,
+      btxt: bubbleEl.querySelector('.btxt'),
+      pfill: bubbleEl.querySelector('.pfill')
+    };
+    tbl.occupiedBy = cust;
+    customers.push(cust);
   }
 
-  // Seed initial customers & a couple of floor scraps
   spawnCustomer();
   spawnCustomer();
-  spawnLitter(-40, 110);
-  spawnLitter(60, 145);
+  spawnLitter(-3.8, 2.2);
+  spawnLitter(1.4, 2.6);
 
-  // Build Outfit Swatches UI
+  // =========================================================================
+  // 12. UI HANDLERS, OUTFIT SWATCHES & RESPONSIVE MOBILE JOYSTICK
+  // =========================================================================
   const swatchContainer = document.getElementById('outfit-swatches');
   OUTFITS.forEach((o, idx) => {
     const el = document.createElement('div');
@@ -717,19 +1452,30 @@
     el.title = o.name;
     el.addEventListener('click', () => {
       state.outfitIndex = idx;
+      playerChar.shirtMat.color.setHex(o.pHex);
+      playerChar.accentMat.color.setHex(o.aHex);
       document.querySelectorAll('.swatch').forEach((s, i) => s.classList.toggle('selected', i === idx));
       showToast(`Outfit changed to ${o.name}`);
     });
     swatchContainer.appendChild(el);
   });
 
-  // Refresh Tray UI
   function refreshTrayUI() {
     const slots = document.getElementById('tray-slots');
     const countEl = document.getElementById('tray-count');
     countEl.textContent = `${state.tray.length} / ${maxTraySize()}`;
+
+    playerChar.trayFoodMeshes.forEach((m, i) => {
+      if (i < state.tray.length) {
+        m.visible = true;
+        m.material.color.setHex(MENU[state.tray[i]].hex);
+      } else {
+        m.visible = false;
+      }
+    });
+
     if (state.tray.length === 0) {
-      slots.innerHTML = `<span class="tray-empty">Walk near Kettle or Samosa/Bun station to brew &amp; load</span>`;
+      slots.innerHTML = `<span class="tray-empty">Walk to Chai Kettle, Burger Grill, or Pizza Oven</span>`;
       return;
     }
     slots.innerHTML = state.tray.map(id => {
@@ -739,29 +1485,20 @@
   }
   refreshTrayUI();
 
-  // Upgrades modal logic
+  // Upgrades & Expansion Modal
   const modal = document.getElementById('modal-backdrop');
-  function upgradeCost(base, lv) {
-    return Math.round(base * Math.pow(1.45, lv - 1));
-  }
+  function upgradeCost(base, lv) { return Math.round(base * Math.pow(1.45, lv - 1)); }
   function refreshUpgradesUI() {
     document.getElementById('cost-brew').textContent = `₹${upgradeCost(100, state.upgrades.brewLv)}`;
     document.getElementById('cost-tray').textContent = `₹${upgradeCost(140, state.upgrades.trayLv)}`;
     document.getElementById('cost-drone').textContent = `₹${upgradeCost(120, state.upgrades.droneLv)}`;
-    document.getElementById('cost-tip').textContent = `₹${upgradeCost(150, state.upgrades.tipLv)}`;
+    document.getElementById('cost-furniture').textContent = `₹${upgradeCost(150, state.upgrades.furnitureLv)}`;
+    document.getElementById('cost-expand').textContent = state.upgrades.expanded ? 'UNLOCKED' : '₹250';
   }
   function buyUpgrade(key, baseCost, label) {
     const cost = upgradeCost(baseCost, state.upgrades[key]);
-    if (key === 'trayLv' && maxTraySize() >= 6) {
-      showToast('Tray is already at max size (6)!');
-      SoundFX.error();
-      return;
-    }
-    if (state.cash < cost) {
-      showToast(`Need ₹${cost} for ${label}`);
-      SoundFX.error();
-      return;
-    }
+    if (key === 'trayLv' && maxTraySize() >= 6) { showToast('Tray is at max capacity (6)!'); SoundFX.error(); return; }
+    if (state.cash < cost) { showToast(`Need ₹${cost} for ${label}`); SoundFX.error(); return; }
     state.cash -= cost;
     state.upgrades[key] += 1;
     refreshUpgradesUI();
@@ -770,226 +1507,490 @@
     showToast(`${label} upgraded to Lv.${state.upgrades[key]}!`);
   }
 
-  document.getElementById('btn-upgrades').addEventListener('click', () => {
-    refreshUpgradesUI();
-    modal.classList.add('open');
-  });
+  document.getElementById('btn-upgrades').addEventListener('click', () => { refreshUpgradesUI(); modal.classList.add('open'); });
   document.getElementById('btn-close-modal').addEventListener('click', () => modal.classList.remove('open'));
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
-  document.getElementById('buy-brew').addEventListener('click', () => buyUpgrade('brewLv', 100, 'Brass Kettle'));
+  document.getElementById('buy-brew').addEventListener('click', () => buyUpgrade('brewLv', 100, 'Kitchen Appliances'));
   document.getElementById('buy-tray').addEventListener('click', () => buyUpgrade('trayLv', 140, 'Steel Tray'));
   document.getElementById('buy-drone').addEventListener('click', () => buyUpgrade('droneLv', 120, 'Cleaning Drones'));
-  document.getElementById('buy-tip').addEventListener('click', () => buyUpgrade('tipLv', 150, 'Spiced Tip Jar'));
+  document.getElementById('buy-furniture').addEventListener('click', () => buyUpgrade('furnitureLv', 150, 'Premium Furniture'));
+  document.getElementById('buy-expand').addEventListener('click', () => {
+    if (state.upgrades.expanded) { showToast('VIP Dining Wing already unlocked!'); return; }
+    if (state.cash < 250) { showToast('Need ₹250 for Cafe Expansion!'); SoundFX.error(); return; }
+    state.cash -= 250;
+    state.upgrades.expanded = true;
+    diningTables.forEach(t => { t.unlocked = true; t.mesh.visible = true; });
+    refreshUpgradesUI();
+    SoundFX.reward();
+    showToast('🎉 Cafe Expanded! VIP Tables 5 & 6 unlocked!');
+  });
+
+  // Daily Reward Button
+  document.getElementById('btn-daily').addEventListener('click', (e) => {
+    if (state.dailyClaimedDay === state.day) {
+      showToast(`Day ${state.day} reward already claimed! Come back tomorrow.`);
+      return;
+    }
+    state.dailyClaimedDay = state.day;
+    const bonus = 100 + state.day * 25;
+    state.cash += bonus;
+    e.target.classList.remove('reward-ready');
+    e.target.classList.add('secondary');
+    SoundFX.reward();
+    addPopup(player.x, 2.3, player.z, `Daily Gift +₹${bonus}!`, '#f472b6');
+    showToast(`🎁 Claimed Day ${state.day} Reward: +₹${bonus} coins!`);
+  });
 
   document.getElementById('btn-drone').addEventListener('click', (e) => {
     state.dronesEnabled = !state.dronesEnabled;
     e.target.textContent = state.dronesEnabled ? '🤖 Drones: ON' : '🤖 Drones: OFF';
     e.target.classList.toggle('active-mode', state.dronesEnabled);
-    showToast(state.dronesEnabled ? 'Cleaning drones deployed!' : 'Cleaning drones paused');
+    showToast(state.dronesEnabled ? 'Cleaning drones active!' : 'Cleaning drones paused');
   });
 
   function triggerRushHour() {
-    if (state.rushTimer > 0) {
-      showToast('Rush Hour is already active!');
-      return;
-    }
-    state.rushTimer = 22;
-    state.rushCooldown = 30;
+    if (state.rushTimer > 0) { showToast('Rush Hour is already active!'); return; }
+    state.rushTimer = 25;
+    state.rushCooldown = 34;
     SoundFX.rush();
-    showToast('🔥 RUSH HOUR STARTED! 1.5x earnings & faster customers!');
-    spawnCustomer();
-    spawnCustomer();
+    showToast('🔥 RUSH HOUR! 5 Simultaneous Customers & 1.5x Tips!');
+    for (let i = 0; i < 4; i++) spawnCustomer();
   }
   document.getElementById('btn-rush').addEventListener('click', triggerRushHour);
 
   document.getElementById('btn-sound').addEventListener('click', (e) => {
     const next = !SoundFX.isEnabled();
     SoundFX.setEnabled(next);
-    e.target.textContent = next ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+    e.target.textContent = next ? '🔊 SFX' : '🔇 Muted';
   });
 
-  // Keyboard & Canvas input
+  // Mobile Virtual Joystick (Prevents accidental camera dragging)
+  const joyZone = document.getElementById('joystick-zone');
+  const joyKnob = document.getElementById('joystick-knob');
+  let joyActive = false;
+  let joyPointerId = null;
+
+  function updateJoystick(clientX, clientY) {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.36;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    state.joyVec.x = dx / maxR;
+    state.joyVec.z = dy / maxR;
+    state.targetMove = null;
+  }
+
+  joyZone.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    joyActive = true;
+    joyPointerId = e.pointerId;
+    joyZone.setPointerCapture(e.pointerId);
+    updateJoystick(e.clientX, e.clientY);
+  });
+  joyZone.addEventListener('pointermove', (e) => {
+    if (!joyActive || e.pointerId !== joyPointerId) return;
+    e.stopPropagation();
+    updateJoystick(e.clientX, e.clientY);
+  });
+  function resetJoystick(e) {
+    if (e && e.pointerId !== joyPointerId) return;
+    joyActive = false;
+    joyPointerId = null;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+    state.joyVec.x = 0;
+    state.joyVec.z = 0;
+  }
+  joyZone.addEventListener('pointerup', resetJoystick);
+  joyZone.addEventListener('pointercancel', resetJoystick);
+
+  document.getElementById('action-btn-mobile').addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    interactNearby();
+  });
+
+  // Keyboard & 3D Floor Tap-to-Walk (No accidental camera drag on touch)
   window.addEventListener('keydown', (e) => {
     state.keys[e.key.toLowerCase()] = true;
-    if (e.key === ' ' || e.key.toLowerCase() === 'e') {
+    if (e.key === ' ' || e.key.toLowerCase() === 'f') {
       e.preventDefault();
       interactNearby();
     }
   });
-  window.addEventListener('keyup', (e) => {
-    state.keys[e.key.toLowerCase()] = false;
-  });
+  window.addEventListener('keyup', (e) => { state.keys[e.key.toLowerCase()] = false; });
 
-  canvas.addEventListener('pointerdown', (e) => {
+  const raycaster = new THREE.Raycaster();
+  const mouseNDC = new THREE.Vector2();
+  const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+  renderer.domElement.addEventListener('pointerdown', (e) => {
     if (modal.classList.contains('open')) return;
-    const w = toWorld(e.clientX, e.clientY);
-    const clampedX = Math.max(WORLD.minX + 35, Math.min(WORLD.maxX - 35, w.x));
-    const clampedY = Math.max(WORLD.minY + 35, Math.min(WORLD.maxY - 35, w.y));
-    state.targetMove = { x: clampedX, y: clampedY };
+    mouseNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mouseNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouseNDC, camera);
+    const hit = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(floorPlane, hit)) {
+      const cx = Math.max(BOUNDS.minX + 0.7, Math.min(BOUNDS.maxX - 0.7, hit.x));
+      const cz = Math.max(BOUNDS.minZ + 0.7, Math.min(BOUNDS.maxZ - 0.7, hit.z));
+      state.targetMove = { x: cx, z: cz };
 
-    // If user clicks right near a station, front customer, or scooter, also try interaction when in range
-    const distStation = stations.some(s => Math.hypot(w.x - s.x, w.y - s.y) < 68);
-    const distFront = ['A', 'B'].some(l => queues[l][0] && Math.hypot(w.x - queues[l][0].x, w.y - queues[l][0].y) < 58);
-    const distScooter = Math.hypot(w.x - scooter.x, w.y - scooter.y) < 75;
-    if (distStation || distFront || distScooter) {
-      interactNearby();
+      const nearSt = stations.some(s => Math.hypot(cx - s.x, cz - s.z) < 1.8);
+      const nearCust = customers.some(c => c.state === 'seated' && Math.hypot(cx - c.table.x, cz - c.table.z) < 1.9);
+      const nearDel = delivery.state === 'waiting' && Math.hypot(cx - delivery.waitX, cz - delivery.waitZ) < 2.5;
+      if (nearSt || nearCust || nearDel) interactNearby();
     }
   });
 
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // =========================================================================
+  // 13. INTERACTION LOGIC (STATIONS, TABLES, DELIVERY RIDER, RUBBISH)
+  // =========================================================================
   function interactNearby() {
-    // 1. Check stations
+    // 1. Kitchen Stations
     for (const st of stations) {
-      if (Math.hypot(player.x - st.x, player.y - st.y) < 92) {
+      if (Math.hypot(player.x - st.x, player.z - st.z) < 2.4) {
         if (state.tray.length >= maxTraySize()) {
-          showToast('Tray is full! Serve customers first.');
+          showToast('Tray is full! Serve customers or load delivery scooter.');
           SoundFX.error();
           return;
         }
-        if (st.toggleItem && !st.active) {
-          st.itemId = st.itemId === 'samosa' ? 'bun' : 'samosa';
-        }
         st.active = true;
         SoundFX.brew();
-        showToast(`Brewing/prepping ${MENU[st.itemId].name}...`);
+        showToast(`Preparing ${MENU[st.itemId].name}...`);
         return;
       }
     }
 
-    // 2. Check front customers of Line A and Line B
-    for (const lane of ['A', 'B']) {
-      const cust = queues[lane][0];
-      if (cust && Math.hypot(player.x - cust.x, player.y - cust.y) < 92) {
-        const trayIdx = state.tray.indexOf(cust.wantId);
+    // 2. Delivery Rider Bulk Pizza Loading
+    if (delivery.state === 'waiting' && Math.hypot(player.x - delivery.waitX, player.z - delivery.waitZ) < 3.6) {
+      const pizzaCount = state.tray.filter(i => i === 'pizza').length;
+      if (pizzaCount > 0) {
+        let loaded = 0;
+        for (let i = state.tray.length - 1; i >= 0; i--) {
+          if (state.tray[i] === 'pizza' && delivery.boxedPizzas < delivery.requiredPizzas) {
+            state.tray.splice(i, 1);
+            delivery.boxedPizzas += 1;
+            loaded += 1;
+          }
+        }
+        refreshTrayUI();
+        SoundFX.serve();
+        addPopup(delivery.waitX, 2.2, delivery.waitZ, `Boxed +${loaded} Pizzas! (${delivery.boxedPizzas}/${delivery.requiredPizzas})`, '#38bdf8');
+
+        // Update visual pizza box stack on scooter
+        const stackVis = Math.min(8, Math.ceil((delivery.boxedPizzas / delivery.requiredPizzas) * 8));
+        pizzaBoxMeshes.forEach((m, idx) => { m.visible = idx < stackVis; });
+
+        if (delivery.boxedPizzas >= delivery.requiredPizzas) {
+          const coinsEarned = delivery.requiredPizzas * 30;
+          const speedBonus = delivery.timeLeft > delivery.maxTime * 0.4 ? 150 : 75;
+          const total = coinsEarned + speedBonus;
+          state.cash += total;
+          state.rating = Math.min(5.0, +(state.rating + 0.04).toFixed(2));
+          delivery.state = 'leaving';
+          delivery.cooldown = 16;
+          SoundFX.reward();
+          addPopup(delivery.waitX, 2.8, delivery.waitZ, `BULK COMPLETE +₹${total}!`, '#facc15');
+          showToast(`🎉 Delivery Rider collected ${delivery.requiredPizzas} boxed pizzas! +₹${total} coins & bonus!`);
+        }
+        return;
+      } else {
+        showToast(`Bake 🍕 Cheese Pizzas at the oven and bring them to the rider (${delivery.boxedPizzas}/${delivery.requiredPizzas})!`);
+        SoundFX.error();
+        return;
+      }
+    }
+
+    // 3. Seated Customers at Dining Tables
+    for (const c of customers) {
+      if (c.state === 'seated' && Math.hypot(player.x - c.table.x, player.z - c.table.z) < 2.6) {
+        const trayIdx = state.tray.indexOf(c.wantId);
         if (trayIdx !== -1) {
           state.tray.splice(trayIdx, 1);
+          c.remainingQty -= 1;
           refreshTrayUI();
 
-          const basePrice = MENU[cust.wantId].price;
+          if (c.remainingQty > 0) {
+            SoundFX.serve();
+            addPopup(c.table.x, 2.2, c.table.z, `1/${c.qty} Served!`, '#fde047');
+            return;
+          }
+
+          // Order fully served!
+          const basePrice = MENU[c.wantId].price * c.qty;
           const rushMult = state.rushTimer > 0 ? 1.5 : 1.0;
-          const patienceBonus = cust.patience > 0.55 ? 1.2 : 1.0;
-          const payout = Math.round(basePrice * tipMult() * rushMult * patienceBonus);
+          const fastTip = c.patience > 0.55 ? Math.round(basePrice * 0.35) : 0;
+          const payout = Math.round(basePrice * tipMult() * rushMult) + fastTip;
 
           state.cash += payout;
           state.served += 1;
+          if (c.patience > 0.5) state.rating = Math.min(5.0, +(state.rating + 0.02).toFixed(2));
+          c.orderRecord.status = 'completed';
+
           SoundFX.serve();
-          addPopup(cust.x, cust.y, 44, `+₹${payout}`, '#4ade80');
+          addPopup(c.table.x, 2.3, c.table.z, fastTip > 0 ? `+₹${payout} (+₹${fastTip} Tip!)` : `+₹${payout}`, '#4ade80');
 
-          // Customer leaves a cup/wrapper on the floor ~70% of the time
-          if (Math.random() < 0.72) {
-            spawnLitter(cust.x, cust.y + 18);
-          }
+          if (Math.random() < 0.75) spawnLitter(c.table.x + 0.6, c.table.z + 0.6);
 
-          queues[lane].shift();
-          exitingCustomers.push({
-            x: cust.x,
-            y: cust.y,
-            vx: (lane === 'A' ? -1 : 1) * 95,
-            vy: 145,
-            shirt: cust.shirt,
-            walkPhase: cust.walkPhase,
-            life: 2.2
-          });
+          c.table.occupiedBy = null;
+          c.bubbleEl.remove();
+          c.state = 'leaving';
           return;
         } else {
-          showToast(`${cust.name} wants ${MENU[cust.wantId].name}!`);
+          showToast(`${c.name} (Table ${c.table.id}) wants ${c.remainingQty}x ${MENU[c.wantId].name}!`);
           SoundFX.error();
           return;
         }
       }
     }
 
-    // 3. Check Bulk Scooter crate delivery
-    if (scooter.crateReady && Math.hypot(player.x - scooter.x, player.y - scooter.y) < 105) {
-      scooter.crateReady = false;
-      const bonus = 45;
-      state.cash += bonus;
-      SoundFX.serve();
-      addPopup(scooter.x, scooter.y, 42, `Bulk Supply +₹${bonus}`, '#38bdf8');
-      showToast(`Collected bulk tea leaves & spices (+₹${bonus})!`);
-      return;
-    }
-
-    // 4. Manual quick-sweep if standing over litter
-    const nearLitterIdx = litters.findIndex(l => Math.hypot(player.x - l.x, player.y - l.y) < 52);
-    if (nearLitterIdx !== -1) {
-      const l = litters[nearLitterIdx];
-      litters.splice(nearLitterIdx, 1);
+    // 4. Manual Quick-Sweep near Rubbish
+    const nearIdx = litters.findIndex(l => Math.hypot(player.x - l.x, player.z - l.z) < 1.5);
+    if (nearIdx !== -1) {
+      const l = litters[nearIdx];
+      scene.remove(l.mesh);
+      litters.splice(nearIdx, 1);
       const nearestBin = dustbins.reduce((best, b) =>
-        Math.hypot(l.x - b.x, l.y - b.y) < Math.hypot(l.x - best.x, l.y - best.y) ? b : best
+        Math.hypot(l.x - b.x, l.z - b.z) < Math.hypot(l.x - best.x, l.z - best.z) ? b : best
       );
       nearestBin.count += 1;
       SoundFX.clean();
-      addPopup(l.x, l.y, 20, `Binned (${nearestBin.label})`, '#93c5fd');
+      addPopup(l.x, 0.9, l.z, `Binned (${nearestBin.label})`, '#93c5fd');
     }
   }
 
-  // Update simulation
-  let spawnTimer = 2.6;
-  function update(dt) {
-    // Day & clock progression
+  // =========================================================================
+  // 14. UPDATE LOOP (CUSTOMERS, DRONES, KDS TV, AD TV, DELIVERY RIDER)
+  // =========================================================================
+  function updateKitchenDisplayTV() {
+    // Dark Navy Kitchen Display System (#0b132b)
+    kCtx.fillStyle = '#0b132b';
+    kCtx.fillRect(0, 0, 768, 384);
+    kCtx.strokeStyle = '#38bdf8';
+    kCtx.lineWidth = 8;
+    kCtx.strokeRect(4, 4, 760, 376);
+
+    // Header Bar
+    kCtx.fillStyle = '#1c2541';
+    kCtx.fillRect(8, 8, 752, 54);
+    kCtx.fillStyle = '#fbbf24';
+    kCtx.font = '900 26px sans-serif';
+    kCtx.textAlign = 'left';
+    kCtx.fillText('KITCHEN DISPLAY SYSTEM (KDS)', 24, 43);
+
+    kCtx.fillStyle = '#93c5fd';
+    kCtx.font = 'bold 18px sans-serif';
+    kCtx.textAlign = 'right';
+    kCtx.fillText(`BULK RIDER: ${delivery.boxedPizzas}/${delivery.requiredPizzas} 🍕`, 744, 42);
+
+    // Column Headers
+    kCtx.fillStyle = '#94a3b8';
+    kCtx.font = 'bold 17px sans-serif';
+    kCtx.textAlign = 'left';
+    kCtx.fillText('CUSTOMER', 24, 90);
+    kCtx.fillText('TABLE', 210, 90);
+    kCtx.fillText('ORDER & QTY', 330, 90);
+    kCtx.fillText('STATUS', 585, 90);
+
+    if (kdsOrderHistory.length === 0) {
+      kCtx.fillStyle = '#4ade80';
+      kCtx.font = 'bold 28px sans-serif';
+      kCtx.textAlign = 'center';
+      kCtx.fillText('NO PENDING ORDERS', 384, 225);
+    } else {
+      kdsOrderHistory.slice(0, 5).forEach((ord, i) => {
+        const y = 134 + i * 48;
+        kCtx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.01)';
+        kCtx.fillRect(16, y - 28, 736, 40);
+
+        kCtx.fillStyle = '#f8fafc';
+        kCtx.font = 'bold 20px sans-serif';
+        kCtx.textAlign = 'left';
+        kCtx.fillText(ord.customerName, 24, y);
+        kCtx.fillText(`Tbl #${ord.tableId}`, 215, y);
+        kCtx.fillText(`${ord.qty}x ${MENU[ord.wantId].short}`, 330, y);
+
+        if (ord.status === 'completed') {
+          kCtx.fillStyle = '#22c55e';
+          kCtx.fillText('✔ READY / DONE', 565, y);
+        } else if (ord.status === 'late') {
+          kCtx.fillStyle = '#ef4444';
+          kCtx.fillText('● LATE ORDER!', 565, y);
+        } else {
+          kCtx.fillStyle = '#fbbf24';
+          kCtx.fillText('⏳ PREPARING', 565, y);
+        }
+      });
+    }
+    kdsTex.needsUpdate = true;
+  }
+
+  function updateAdvertisementTV(now) {
+    // Rich animated burger advertisement with exact required text
+    const pulse = 1 + Math.sin(now * 0.007) * 0.055;
+    const bounceY = Math.sin(now * 0.006) * 8;
+
+    const grad = aCtx.createLinearGradient(0, 0, 640, 360);
+    grad.addColorStop(0, '#9a3412');
+    grad.addColorStop(0.5, '#dc2626');
+    grad.addColorStop(1, '#d97706');
+    aCtx.fillStyle = grad;
+    aCtx.fillRect(0, 0, 640, 360);
+
+    // Glowing border
+    aCtx.strokeStyle = '#fde047';
+    aCtx.lineWidth = 12;
+    aCtx.strokeRect(6, 6, 628, 348);
+
+    // Decorative sunburst stripes
+    aCtx.fillStyle = 'rgba(254, 240, 138, 0.12)';
+    for (let i = 0; i < 8; i++) {
+      const ang = now * 0.001 + (i * Math.PI) / 4;
+      aCtx.beginPath();
+      aCtx.moveTo(320, 180);
+      aCtx.lineTo(320 + Math.cos(ang) * 450, 180 + Math.sin(ang) * 450);
+      aCtx.lineTo(320 + Math.cos(ang + 0.18) * 450, 180 + Math.sin(ang + 0.18) * 450);
+      aCtx.closePath();
+      aCtx.fill();
+    }
+
+    // Animated Burger Icon
+    aCtx.font = '84px sans-serif';
+    aCtx.textAlign = 'center';
+    aCtx.fillText('🍔', 320, 128 + bounceY);
+
+    // Exact Required Headline Text
+    aCtx.save();
+    aCtx.translate(320, 212);
+    aCtx.scale(pulse, pulse);
+    aCtx.fillStyle = '#fef08a';
+    aCtx.strokeStyle = '#451a03';
+    aCtx.lineWidth = 7;
+    aCtx.font = '900 34px sans-serif';
+    aCtx.strokeText('TRY OUR DELICIOUS BURGER!', 0, 0);
+    aCtx.fillText('TRY OUR DELICIOUS BURGER!', 0, 0);
+    aCtx.restore();
+
+    aCtx.fillStyle = '#ffffff';
+    aCtx.font = 'bold 21px sans-serif';
+    aCtx.fillText('Juicy Patty • Melted Cheese • Freshly Grilled!', 320, 275);
+
+    aCtx.fillStyle = '#22c55e';
+    aCtx.fillRect(190, 296, 260, 36);
+    aCtx.fillStyle = '#052e16';
+    aCtx.font = '900 20px sans-serif';
+    aCtx.fillText('ORDER AT GRILL NOW • ₹45', 320, 321);
+
+    adTex.needsUpdate = true;
+  }
+
+  let spawnTimer = 2.2;
+  let camPos = new THREE.Vector3(0, 15.8, 16.2);
+  let camLook = new THREE.Vector3(0, 0.5, 0);
+
+  function update(dt, now) {
     state.timeSec += dt;
     if (state.timeSec >= 120) {
       state.timeSec -= 120;
       state.day += 1;
-      showToast(`☀️ Good morning! Welcome to Shop Day ${state.day}`);
+      const dailyBtn = document.getElementById('btn-daily');
+      dailyBtn.classList.remove('secondary');
+      dailyBtn.classList.add('reward-ready');
+      showToast(`☀️ Day ${state.day} started! New Daily Gift available!`);
     }
 
-    // Rush hour timer & automatic periodic rush
     if (state.rushTimer > 0) {
       state.rushTimer = Math.max(0, state.rushTimer - dt);
     } else {
       state.rushCooldown -= dt;
-      if (state.rushCooldown <= 0) {
-        triggerRushHour();
-      }
+      if (state.rushCooldown <= 0) triggerRushHour();
     }
 
-    // Customer spawning
-    spawnTimer -= dt * (state.rushTimer > 0 ? 1.65 : 1.0);
+    spawnTimer -= dt * (state.rushTimer > 0 ? 2.2 : 1.0);
     if (spawnTimer <= 0) {
       spawnCustomer();
-      spawnTimer = Math.max(2.4, 5.2 - state.day * 0.25);
+      spawnTimer = state.rushTimer > 0 ? 1.4 : 4.2;
     }
 
-    // Player movement
-    let ix = 0, iy = 0;
-    if (state.keys['w'] || state.keys['arrowup']) iy -= 1;
-    if (state.keys['s'] || state.keys['arrowdown']) iy += 1;
+    // Player Movement (Keyboard + Virtual Joystick + Tap-to-Walk)
+    let ix = state.joyVec.x;
+    let iz = state.joyVec.z;
+    if (state.keys['w'] || state.keys['arrowup']) iz -= 1;
+    if (state.keys['s'] || state.keys['arrowdown']) iz += 1;
     if (state.keys['a'] || state.keys['arrowleft']) ix -= 1;
     if (state.keys['d'] || state.keys['arrowright']) ix += 1;
 
-    if (ix !== 0 || iy !== 0) {
+    const inputMag = Math.hypot(ix, iz);
+    if (inputMag > 0.05) {
       state.targetMove = null;
-      const len = Math.hypot(ix, iy);
-      player.vx = (ix / len) * player.speed;
-      player.vy = (iy / len) * player.speed;
-      if (ix !== 0) player.facing = Math.sign(ix);
+      const scale = inputMag > 1 ? 1 / inputMag : 1;
+      player.vx = ix * scale * player.speed;
+      player.vz = iz * scale * player.speed;
     } else if (state.targetMove) {
       const dx = state.targetMove.x - player.x;
-      const dy = state.targetMove.y - player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 6) {
+      const dz = state.targetMove.z - player.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.15) {
         player.vx = (dx / dist) * player.speed;
-        player.vy = (dy / dist) * player.speed;
-        if (Math.abs(dx) > 2) player.facing = Math.sign(dx);
+        player.vz = (dz / dist) * player.speed;
       } else {
         player.vx = 0;
-        player.vy = 0;
+        player.vz = 0;
         state.targetMove = null;
       }
     } else {
       player.vx *= 0.72;
-      player.vy *= 0.72;
+      player.vz *= 0.72;
     }
 
-    player.x = Math.max(WORLD.minX + 32, Math.min(WORLD.maxX - 32, player.x + player.vx * dt));
-    player.y = Math.max(WORLD.minY + 32, Math.min(WORLD.maxY - 32, player.y + player.vy * dt));
-    const speedMag = Math.hypot(player.vx, player.vy);
-    if (speedMag > 12) {
-      player.walkPhase += dt * speedMag * 0.055;
+    player.x = Math.max(BOUNDS.minX + 0.7, Math.min(BOUNDS.maxX - 0.7, player.x + player.vx * dt));
+    player.z = Math.max(BOUNDS.minZ + 0.7, Math.min(BOUNDS.maxZ - 0.7, player.z + player.vz * dt));
+    const speedMag = Math.hypot(player.vx, player.vz);
+    if (speedMag > 0.25) {
+      player.walkPhase += dt * speedMag * 2.4;
+      player.rotY = Math.atan2(player.vx, player.vz);
     }
 
-    // Stations brewing
+    playerChar.root.position.set(player.x, 0, player.z);
+    playerChar.root.rotation.y = player.rotY;
+    playerChar.bodyGroup.position.y = Math.abs(Math.sin(player.walkPhase)) * 0.08;
+    playerChar.legL.rotation.x = Math.sin(player.walkPhase) * 0.55;
+    playerChar.legR.rotation.x = -Math.sin(player.walkPhase) * 0.55;
+
+    // Angled 45-degree top-down camera, smoothly centered around player with subtle rotation on movement
+    const subtleYaw = player.x * 0.018;
+    const targetLookX = player.x * 0.58;
+    const targetLookZ = player.z * 0.58 - 0.6;
+    const camDist = 15.2;
+    const camHeight = 15.2; // 45-degree top-down angle
+
+    const desiredCamX = targetLookX + Math.sin(subtleYaw) * camDist;
+    const desiredCamZ = targetLookZ + Math.cos(subtleYaw) * camDist;
+
+    camPos.x += (desiredCamX - camPos.x) * Math.min(1, dt * 5.5);
+    camPos.y += (camHeight - camPos.y) * Math.min(1, dt * 5.5);
+    camPos.z += (desiredCamZ - camPos.z) * Math.min(1, dt * 5.5);
+
+    camLook.x += (targetLookX - camLook.x) * Math.min(1, dt * 6.5);
+    camLook.y = 0.6;
+    camLook.z += (targetLookZ - camLook.z) * Math.min(1, dt * 6.5);
+
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+
+    // Kitchen Stations Cooking
     for (const st of stations) {
       if (st.active) {
         const item = MENU[st.itemId];
@@ -1000,121 +2001,174 @@
           if (state.tray.length < maxTraySize()) {
             state.tray.push(st.itemId);
             refreshTrayUI();
-            addPopup(st.x, st.y, 48, `${item.short} Ready!`, '#fbbf24');
+            addPopup(st.x, 2.2, st.z, `${item.short} Ready!`, '#4ade80');
           }
         }
       }
+      const sp = projectToScreen(st.x, 2.15, st.z);
+      st.tagEl.style.left = `${sp.x}px`;
+      st.tagEl.style.top = `${sp.y}px`;
+      st.fillEl.style.width = `${Math.round(st.progress * 100)}%`;
     }
 
-    // Update queues A & B
-    for (const lane of ['A', 'B']) {
-      queues[lane].forEach((c, idx) => {
-        const spot = queueSpots[lane][idx];
-        c.targetX = spot.x;
-        c.targetY = spot.y;
-        const dx = c.targetX - c.x;
-        const dy = c.targetY - c.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 3) {
-          const step = Math.min(dist, 130 * dt);
+    // Dining Customers Walk-In, Seated Patience & Leaving
+    for (let i = customers.length - 1; i >= 0; i--) {
+      const c = customers[i];
+      if (c.state === 'entering') {
+        const dx = c.seatX - c.x;
+        const dz = c.seatZ - c.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.12) {
+          const step = Math.min(dist, 3.3 * dt);
           c.x += (dx / dist) * step;
-          c.y += (dy / dist) * step;
-          c.walkPhase += dt * 9;
+          c.z += (dz / dist) * step;
+          c.walkPhase += dt * 10;
+          c.charMesh.root.rotation.y = Math.atan2(dx, dz);
+          c.charMesh.legL.rotation.x = Math.sin(c.walkPhase) * 0.5;
+          c.charMesh.legR.rotation.x = -Math.sin(c.walkPhase) * 0.5;
+        } else {
+          c.state = 'seated';
+          c.charMesh.root.rotation.y = Math.PI / 2; // Face the table
+          c.charMesh.legL.rotation.x = 0;
+          c.charMesh.legR.rotation.x = 0;
         }
-        c.patience = Math.max(0.12, c.patience - c.patienceDrain * dt);
-      });
-    }
-
-    // Exiting customers
-    for (let i = exitingCustomers.length - 1; i >= 0; i--) {
-      const ec = exitingCustomers[i];
-      ec.x += ec.vx * dt;
-      ec.y += ec.vy * dt;
-      ec.walkPhase += dt * 10;
-      ec.life -= dt;
-      if (ec.life <= 0) exitingCustomers.splice(i, 1);
-    }
-
-    // Bulk scooter cycle
-    if (scooter.state === 'parked') {
-      scooter.cooldown -= dt;
-      if (scooter.cooldown <= 0 && !scooter.crateReady) {
-        scooter.state = 'delivering';
-        scooter.timer = 2.2;
-        showToast('🛵 Bulk delivery scooter arriving at East dock!');
+      } else if (c.state === 'seated') {
+        c.patience = Math.max(0.08, c.patience - c.patienceDrain * dt);
+        if (c.patience < 0.35 && c.orderRecord.status === 'pending') {
+          c.orderRecord.status = 'late';
+        }
+      } else if (c.state === 'leaving') {
+        const exitX = 0;
+        const exitZ = 9.8;
+        const dx = exitX - c.x;
+        const dz = exitZ - c.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.25) {
+          c.x += (dx / dist) * 3.6 * dt;
+          c.z += (dz / dist) * 3.6 * dt;
+          c.walkPhase += dt * 11;
+          c.charMesh.root.rotation.y = Math.atan2(dx, dz);
+          c.charMesh.legL.rotation.x = Math.sin(c.walkPhase) * 0.55;
+          c.charMesh.legR.rotation.x = -Math.sin(c.walkPhase) * 0.55;
+        } else {
+          scene.remove(c.charMesh.root);
+          customers.splice(i, 1);
+          continue;
+        }
       }
-    } else if (scooter.state === 'delivering') {
-      scooter.x -= 95 * dt;
-      scooter.y += 45 * dt;
-      scooter.timer -= dt;
-      if (scooter.timer <= 0) {
-        scooter.crateReady = true;
-        scooter.state = 'returning';
-        scooter.timer = 2.2;
-        addPopup(scooter.x, scooter.y, 35, 'Supply Crate!', '#38bdf8');
-      }
-    } else if (scooter.state === 'returning') {
-      scooter.x += 95 * dt;
-      scooter.y -= 45 * dt;
-      scooter.timer -= dt;
-      if (scooter.timer <= 0) {
-        scooter.x = 420;
-        scooter.y = -185;
-        scooter.state = 'parked';
-        scooter.cooldown = 18;
+
+      c.charMesh.root.position.set(c.x, 0, c.z);
+      if (c.state !== 'leaving') {
+        const emoji = c.patience < 0.35 ? '😠' : (c.patience < 0.68 ? '😢' : '😊');
+        const ring = c.patience < 0.35 ? '#ef4444' : (c.patience < 0.68 ? '#f59e0b' : '#22c55e');
+        c.bubbleEl.style.borderColor = ring;
+        c.pfill.style.background = ring;
+        c.pfill.style.width = `${Math.round(c.patience * 100)}%`;
+        c.btxt.textContent = `${emoji} ${c.remainingQty}x ${MENU[c.wantId].short}`;
+
+        const bp = projectToScreen(c.x, 2.15, c.z);
+        c.bubbleEl.style.left = `${bp.x}px`;
+        c.bubbleEl.style.top = `${bp.y}px`;
       }
     }
 
-    // Automated flying cleaning drones -> 4 corner dustbins
+    // Bulk Delivery Rider & Scooter Update
+    if (delivery.state === 'arriving') {
+      const dz = delivery.waitZ - delivery.z;
+      if (Math.abs(dz) > 0.12) {
+        delivery.z += Math.sign(dz) * 5.2 * dt;
+        riderGroup.rotation.y = Math.PI;
+      } else {
+        delivery.z = delivery.waitZ;
+        delivery.state = 'waiting';
+      }
+    } else if (delivery.state === 'waiting') {
+      delivery.timeLeft = Math.max(0, delivery.timeLeft - dt);
+      if (delivery.timeLeft <= 0) {
+        showToast('⏰ Delivery Rider timed out! New bulk order incoming soon.');
+        delivery.state = 'leaving';
+        delivery.cooldown = 10;
+      }
+    } else if (delivery.state === 'leaving') {
+      delivery.z -= 6.5 * dt;
+      riderGroup.rotation.y = Math.PI;
+      if (delivery.z < -16) {
+        delivery.cooldown -= dt;
+        if (delivery.cooldown <= 0) startNewDeliveryOrder();
+      }
+    }
+    riderGroup.position.set(delivery.x, 0, delivery.z);
+
+    if (delivery.state === 'waiting' || delivery.state === 'arriving') {
+      const rp = projectToScreen(delivery.x, 2.35, delivery.z);
+      riderTag.style.display = 'block';
+      riderTag.style.left = `${rp.x}px`;
+      riderTag.style.top = `${rp.y}px`;
+      riderTag.innerHTML = `🛵 BULK ORDER: ${delivery.boxedPizzas}/${delivery.requiredPizzas} 🍕<span class="r-timer">⏱ ${Math.ceil(delivery.timeLeft)}s left</span>`;
+    } else {
+      riderTag.style.display = 'none';
+    }
+
+    // 4 Corner Dustbins & 3D Automated Cleaning Drones
+    for (const bin of dustbins) {
+      const bp = projectToScreen(bin.x, 1.35, bin.z);
+      bin.tagEl.style.left = `${bp.x}px`;
+      bin.tagEl.style.top = `${bp.y}px`;
+      bin.tagEl.textContent = `🗑️ ${bin.count}/${binCapacity()}`;
+    }
+
     drones.forEach((dr, dIdx) => {
-      dr.phase += dt * 3.6;
+      dr.phase += dt * 4.0;
       const dSpd = droneSpeed();
+      dr.blades.forEach(b => { b.rotation.y += dt * 28; });
+      dr.hullMat.color.setHex(state.dronesEnabled ? 0x0ea5e9 : 0x64748b);
+      dr.cargo.visible = dr.carrying > 0;
+
       if (!state.dronesEnabled) {
-        // Hover gently near home corner
-        const homeX = dIdx === 0 ? -240 : 240;
-        const homeY = -40;
+        const homeX = dIdx === 0 ? -6.5 : 6.5;
+        const homeZ = -1.0;
         dr.x += (homeX - dr.x) * Math.min(1, dt * 2.5);
-        dr.y += (homeY - dr.y) * Math.min(1, dt * 2.5);
-        dr.z = 56 + Math.sin(dr.phase) * 4;
+        dr.z += (homeZ - dr.z) * Math.min(1, dt * 2.5);
+        dr.y = 2.3 + Math.sin(dr.phase) * 0.14;
+        dr.mesh.position.set(dr.x, dr.y, dr.z);
         return;
       }
 
       if (dr.carrying > 0) {
-        // Fly to nearest dustbin with space
         const targetBin = dustbins
           .filter(b => b.count < binCapacity())
-          .sort((a, b) => Math.hypot(dr.x - a.x, dr.y - a.y) - Math.hypot(dr.x - b.x, dr.y - b.y))[0] || dustbins[0];
+          .sort((a, b) => Math.hypot(dr.x - a.x, dr.z - a.z) - Math.hypot(dr.x - b.x, dr.z - b.z))[0] || dustbins[0];
 
         const dx = targetBin.x - dr.x;
-        const dy = targetBin.y - dr.y;
-        const dist = Math.hypot(dx, dy);
-        dr.z = 66 + Math.sin(dr.phase) * 5;
+        const dz = targetBin.z - dr.z;
+        const dist = Math.hypot(dx, dz);
+        dr.y = 2.55 + Math.sin(dr.phase) * 0.15;
 
-        if (dist > 14) {
+        if (dist > 0.35) {
           dr.x += (dx / dist) * dSpd * dt;
-          dr.y += (dy / dist) * dSpd * dt;
+          dr.z += (dz / dist) * dSpd * dt;
         } else {
           targetBin.count = Math.min(binCapacity(), targetBin.count + dr.carrying);
-          addPopup(targetBin.x, targetBin.y, 44, `+${dr.carrying} → ${targetBin.label}`, '#67e8f9');
+          addPopup(targetBin.x, 1.8, targetBin.z, `+${dr.carrying} → ${targetBin.label}`, '#67e8f9');
           dr.carrying = 0;
         }
       } else {
-        // Find an unclaimed litter
         const otherTargetId = drones[1 - dIdx]?.targetLitter;
         let candidate = litters.find(l => l.id !== otherTargetId) || litters[0];
         if (candidate) {
           dr.targetLitter = candidate.id;
           const dx = candidate.x - dr.x;
-          const dy = candidate.y - dr.y;
-          const dist = Math.hypot(dx, dy);
-          dr.z = 42 + Math.sin(dr.phase) * 4;
+          const dz = candidate.z - dr.z;
+          const dist = Math.hypot(dx, dz);
+          dr.y = 1.55 + Math.sin(dr.phase) * 0.14;
 
-          if (dist > 12) {
+          if (dist > 0.3) {
             dr.x += (dx / dist) * dSpd * dt;
-            dr.y += (dy / dist) * dSpd * dt;
+            dr.z += (dz / dist) * dSpd * dt;
           } else {
             const idx = litters.findIndex(item => item.id === candidate.id);
             if (idx !== -1) {
+              scene.remove(litters[idx].mesh);
               litters.splice(idx, 1);
               dr.carrying = 1;
               dr.targetLitter = null;
@@ -1122,442 +2176,68 @@
             }
           }
         } else {
-          // Patrol softly over shop floor
-          const patrolX = (dIdx === 0 ? -170 : 170) + Math.cos(dr.phase * 0.35) * 90;
-          const patrolY = 95 + Math.sin(dr.phase * 0.45) * 70;
+          const patrolX = (dIdx === 0 ? -4.2 : 4.2) + Math.cos(dr.phase * 0.35) * 2.2;
+          const patrolZ = 1.8 + Math.sin(dr.phase * 0.45) * 1.6;
           const dx = patrolX - dr.x;
-          const dy = patrolY - dr.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 5) {
+          const dz = patrolZ - dr.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.1) {
             dr.x += (dx / dist) * (dSpd * 0.55) * dt;
-            dr.y += (dy / dist) * (dSpd * 0.55) * dt;
+            dr.z += (dz / dist) * (dSpd * 0.55) * dt;
           }
-          dr.z = 58 + Math.sin(dr.phase) * 5;
+          dr.y = 2.3 + Math.sin(dr.phase) * 0.15;
         }
       }
+      dr.mesh.position.set(dr.x, dr.y, dr.z);
     });
 
-    // Popups
+    // Floating Popups
     for (let i = popups.length - 1; i >= 0; i--) {
       const p = popups[i];
-      p.z += 28 * dt;
+      p.y += 0.9 * dt;
       p.life -= dt;
-      if (p.life <= 0) popups.splice(i, 1);
+      const sp = projectToScreen(p.x, p.y, p.z);
+      p.el.style.left = `${sp.x}px`;
+      p.el.style.top = `${sp.y}px`;
+      p.el.style.opacity = `${Math.max(0, p.life / p.maxLife)}`;
+      if (p.life <= 0) {
+        p.el.remove();
+        popups.splice(i, 1);
+      }
     }
 
-    // Update HUD numbers
+    updateKitchenDisplayTV();
+    updateAdvertisementTV(now);
+
+    // Top HUD Values
     const mins = Math.floor((state.timeSec / 120) * 12) + 8;
     const hourStr = `${String(mins).padStart(2, '0')}:00`;
     document.getElementById('hud-cash').textContent = `₹${state.cash}`;
+    document.getElementById('hud-rating').textContent = `⭐ ${state.rating.toFixed(1)}`;
     document.getElementById('hud-served').textContent = `${state.served}`;
     document.getElementById('hud-litter').textContent = `${litters.length}`;
     document.getElementById('hud-clock').textContent = `Day ${state.day} • ${hourStr}`;
     document.getElementById('rush-badge').style.display = state.rushTimer > 0 ? 'block' : 'none';
   }
 
-  // Drawing helpers (45-degree 3D-extruded top-down)
-  function drawBox3D(wx, wy, w, h, h3d, topColor, sideColor, strokeColor = '#29170b') {
-    const pNW = toScreen(wx - w / 2, wy - h / 2, 0);
-    const pNE = toScreen(wx + w / 2, wy - h / 2, 0);
-    const pSE = toScreen(wx + w / 2, wy + h / 2, 0);
-    const pSW = toScreen(wx - w / 2, wy + h / 2, 0);
-
-    const tNW = toScreen(wx - w / 2, wy - h / 2, h3d);
-    const tNE = toScreen(wx + w / 2, wy - h / 2, h3d);
-    const tSE = toScreen(wx + w / 2, wy + h / 2, h3d);
-    const tSW = toScreen(wx - w / 2, wy + h / 2, h3d);
-
-    ctx.lineWidth = 1.6 * CAM.scale;
-    ctx.strokeStyle = strokeColor;
-
-    // Front face (SW -> SE -> tSE -> tSW)
-    ctx.fillStyle = sideColor;
-    ctx.beginPath();
-    ctx.moveTo(pSW.x, pSW.y);
-    ctx.lineTo(pSE.x, pSE.y);
-    ctx.lineTo(tSE.x, tSE.y);
-    ctx.lineTo(tSW.x, tSW.y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Right side face (SE -> NE -> tNE -> tSE)
-    ctx.beginPath();
-    ctx.moveTo(pSE.x, pSE.y);
-    ctx.lineTo(pNE.x, pNE.y);
-    ctx.lineTo(tNE.x, tNE.y);
-    ctx.lineTo(tSE.x, tSE.y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Top face
-    ctx.fillStyle = topColor;
-    ctx.beginPath();
-    ctx.moveTo(tNW.x, tNW.y);
-    ctx.lineTo(tNE.x, tNE.y);
-    ctx.lineTo(tSE.x, tSE.y);
-    ctx.lineTo(tSW.x, tSW.y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  function drawCharacter(wx, wy, wz, shirtColor, accentColor, walkPhase, facing, isPlayer = false) {
-    const bob = Math.abs(Math.sin(walkPhase)) * 5;
-    const swing = Math.sin(walkPhase) * 6;
-    const base = toScreen(wx, wy, wz);
-    const body = toScreen(wx, wy, wz + 18 + bob);
-    const head = toScreen(wx + facing * 2, wy - 2, wz + 36 + bob);
-    const s = CAM.scale;
-
-    // Ground shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.beginPath();
-    ctx.ellipse(base.x, base.y, 16 * s, 10 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Feet
-    ctx.fillStyle = '#1c1917';
-    ctx.beginPath();
-    ctx.ellipse(base.x - 6 * s + swing * 0.4 * s, base.y - 2 * s, 5 * s, 3.5 * s, 0, 0, Math.PI * 2);
-    ctx.ellipse(base.x + 6 * s - swing * 0.4 * s, base.y - 2 * s, 5 * s, 3.5 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Torso
-    ctx.fillStyle = shirtColor;
-    ctx.strokeStyle = '#1c1008';
-    ctx.lineWidth = 1.6 * s;
-    ctx.beginPath();
-    ctx.roundRect(body.x - 12 * s, body.y - 11 * s, 24 * s, 22 * s, 7 * s);
-    ctx.fill();
-    ctx.stroke();
-
-    // Scarf / apron accent
-    ctx.fillStyle = accentColor;
-    ctx.fillRect(body.x - 9 * s, body.y - 2 * s, 18 * s, 5 * s);
-
-    // Head
-    ctx.fillStyle = '#fcd34d';
-    ctx.beginPath();
-    ctx.arc(head.x, head.y, 10.5 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Eyes
-    ctx.fillStyle = '#1c1917';
-    const eyeOff = facing * 3.5 * s;
-    ctx.beginPath();
-    ctx.arc(head.x + eyeOff - 2.5 * s, head.y - 1 * s, 1.8 * s, 0, Math.PI * 2);
-    ctx.arc(head.x + eyeOff + 3.5 * s, head.y - 1 * s, 1.8 * s, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (isPlayer) {
-      // Chai Wala turban / cap
-      ctx.fillStyle = accentColor;
-      ctx.beginPath();
-      ctx.ellipse(head.x, head.y - 8 * s, 11 * s, 5 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-  }
-
-  function drawCustomerMoodBubble(cust) {
-    const p = cust.patience;
-    let emoji = '😊';
-    let ring = '#22c55e';
-    if (p < 0.35) {
-      emoji = '😠';
-      ring = '#ef4444';
-    } else if (p < 0.68) {
-      emoji = '😐';
-      ring = '#f59e0b';
-    }
-
-    const pos = toScreen(cust.x, cust.y, 64);
-    const s = CAM.scale;
-    const item = MENU[cust.wantId];
-
-    // Speech bubble
-    ctx.fillStyle = '#fffbeb';
-    ctx.strokeStyle = ring;
-    ctx.lineWidth = 2.4 * s;
-    ctx.beginPath();
-    ctx.roundRect(pos.x - 42 * s, pos.y - 26 * s, 84 * s, 28 * s, 10 * s);
-    ctx.fill();
-    ctx.stroke();
-
-    // Patience bar inside bubble
-    ctx.fillStyle = '#e7e5e4';
-    ctx.fillRect(pos.x - 34 * s, pos.y - 3 * s, 68 * s, 3.5 * s);
-    ctx.fillStyle = ring;
-    ctx.fillRect(pos.x - 34 * s, pos.y - 3 * s, 68 * s * p, 3.5 * s);
-
-    ctx.fillStyle = '#1c1917';
-    ctx.font = `bold ${Math.round(11 * s)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(`${emoji} ${item.short}`, pos.x, pos.y - 9 * s);
-  }
-
-  function drawShopFloorAndTVs() {
-    const s = CAM.scale;
-    const nw = toScreen(WORLD.minX, WORLD.minY, 0);
-    const ne = toScreen(WORLD.maxX, WORLD.minY, 0);
-    const se = toScreen(WORLD.maxX, WORLD.maxY, 0);
-    const sw = toScreen(WORLD.minX, WORLD.maxY, 0);
-
-    // Outer deck / veranda
-    ctx.fillStyle = '#29180e';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Warm tiled shop floor
-    ctx.fillStyle = '#f3e5cf';
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 4 * s;
-    ctx.beginPath();
-    ctx.moveTo(nw.x, nw.y);
-    ctx.lineTo(ne.x, ne.y);
-    ctx.lineTo(se.x, se.y);
-    ctx.lineTo(sw.x, sw.y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Subtle tile grid lines
-    ctx.strokeStyle = 'rgba(120, 53, 15, 0.14)';
-    ctx.lineWidth = 1 * s;
-    for (let gx = WORLD.minX + 80; gx < WORLD.maxX; gx += 80) {
-      const a = toScreen(gx, WORLD.minY, 0);
-      const b = toScreen(gx, WORLD.maxY, 0);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    }
-    for (let gy = WORLD.minY + 80; gy < WORLD.maxY; gy += 80) {
-      const a = toScreen(WORLD.minX, gy, 0);
-      const b = toScreen(WORLD.maxX, gy, 0);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    }
-
-    // Back wall
-    drawBox3D(0, WORLD.minY - 18, WORLD.maxX * 2 + 36, 36, 56, '#7c2d12', '#5c210d', '#291006');
-
-    // SEPARATE SCREEN 1: Pending Orders TV Screen (Left-Center wall)
-    const pendingTvPos = toScreen(-15, WORLD.minY - 12, 86);
-    ctx.fillStyle = '#111827';
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 2.5 * s;
-    ctx.beginPath();
-    ctx.roundRect(pendingTvPos.x - 118 * s, pendingTvPos.y - 34 * s, 112 * s, 56 * s, 6 * s);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = `bold ${Math.round(9.5 * s)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText('PENDING ORDERS', pendingTvPos.x - 62 * s, pendingTvPos.y - 20 * s);
-
-    const allPending = [...queues.A, ...queues.B].slice(0, 3);
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = `${Math.round(9 * s)}px sans-serif`;
-    if (allPending.length === 0) {
-      ctx.fillStyle = '#86efac';
-      ctx.fillText('All caught up!', pendingTvPos.x - 62 * s, pendingTvPos.y - 2 * s);
-    } else {
-      allPending.forEach((c, idx) => {
-        ctx.fillText(`${c.lane}: ${MENU[c.wantId].short}`, pendingTvPos.x - 62 * s, pendingTvPos.y - 6 * s + idx * 12 * s);
-      });
-    }
-
-    // SEPARATE SCREEN 2: Animated Advertisement TV Screen (Right-Center wall)
-    const adTvPos = toScreen(125, WORLD.minY - 12, 86);
-    const adFrame = Math.floor(performance.now() / 1800) % 3;
-    const adSlides = [
-      { title: 'ADRAK MASALA CHAI', sub: 'Freshly crushed ginger & cardamom!', bg: '#7f1d1d', accent: '#fde047' },
-      { title: 'CRISPY SAMOSA COMBO', sub: 'Hot snacks all day long!', bg: '#1e3a8a', accent: '#93c5fd' },
-      { title: 'RUSH HOUR SPECIAL', sub: '1.5x Tips • Fast Service!', bg: '#065f46', accent: '#6ee7b7' }
-    ][adFrame];
-
-    ctx.fillStyle = adSlides.bg;
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2.5 * s;
-    ctx.beginPath();
-    ctx.roundRect(adTvPos.x - 8 * s, adTvPos.y - 34 * s, 124 * s, 56 * s, 6 * s);
-    ctx.fill();
-    ctx.stroke();
-
-    // Animated pulsing badge inside Ad TV
-    const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.06;
-    ctx.save();
-    ctx.translate(adTvPos.x + 54 * s, adTvPos.y - 16 * s);
-    ctx.scale(pulse, pulse);
-    ctx.fillStyle = adSlides.accent;
-    ctx.font = `800 ${Math.round(9.5 * s)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(adSlides.title, 0, 0);
-    ctx.restore();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `${Math.round(8.5 * s)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(adSlides.sub, adTvPos.x + 54 * s, adTvPos.y + 4 * s);
-
-    // Dual serving counters (Line A left, Line B right)
-    drawBox3D(-135, 15, 110, 26, 28, '#92400e', '#78350f');
-    drawBox3D(135, 15, 110, 26, 28, '#92400e', '#78350f');
-
-    const lblA = toScreen(-135, 15, 32);
-    const lblB = toScreen(135, 15, 32);
-    ctx.fillStyle = '#fef3c7';
-    ctx.font = `bold ${Math.round(10 * s)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText('QUEUE A', lblA.x, lblA.y);
-    ctx.fillText('QUEUE B', lblB.x, lblB.y);
-  }
-
-  function render() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const s = CAM.scale;
-
-    drawShopFloorAndTVs();
-
-    // 4 Corner Dustbins
-    for (const bin of dustbins) {
-      drawBox3D(bin.x, bin.y, 44, 44, 28, '#475569', '#334155', '#0f172a');
-      const top = toScreen(bin.x, bin.y, 34);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = `bold ${Math.round(9.5 * s)}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText(`🗑️ ${bin.count}/${binCapacity()}`, top.x, top.y);
-    }
-
-    // Stations
-    for (const st of stations) {
-      drawBox3D(st.x, st.y, st.w, st.h, st.h3d, '#d97706', '#92400e');
-      const p = toScreen(st.x, st.y, st.h3d + 10);
-      ctx.fillStyle = '#fffbeb';
-      ctx.font = `bold ${Math.round(10 * s)}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText(st.toggleItem ? MENU[st.itemId].short : '☕ Chai Kettle', p.x, p.y - 6 * s);
-
-      if (st.active) {
-        ctx.fillStyle = '#1c1917';
-        ctx.fillRect(p.x - 28 * s, p.y + 2 * s, 56 * s, 7 * s);
-        ctx.fillStyle = '#4ade80';
-        ctx.fillRect(p.x - 28 * s, p.y + 2 * s, 56 * s * st.progress, 7 * s);
-      }
-    }
-
-    // Bulk Delivery Scooter
-    const scPos = toScreen(scooter.x, scooter.y, 0);
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
-    ctx.beginPath();
-    ctx.ellipse(scPos.x, scPos.y, 28 * s, 14 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-    drawBox3D(scooter.x, scooter.y, 52, 28, 22, '#0284c7', '#0369a1', '#082f49');
-    const scTop = toScreen(scooter.x, scooter.y, 28);
-    ctx.fillStyle = '#e0f2fe';
-    ctx.font = `bold ${Math.round(9.5 * s)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(scooter.crateReady ? '📦 COLLECT!' : '🛵 Scooter', scTop.x, scTop.y);
-
-    // Floor Litter
-    for (const l of litters) {
-      const lp = toScreen(l.x, l.y, 0);
-      ctx.fillStyle = l.kind === 'cup' ? '#fef3c7' : '#fca5a5';
-      ctx.strokeStyle = '#7f1d1d';
-      ctx.lineWidth = 1.3 * s;
-      ctx.beginPath();
-      ctx.arc(lp.x, lp.y, 7 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // Depth-sorted entities (customers + player)
-    const actors = [];
-    for (const lane of ['A', 'B']) {
-      for (const c of queues[lane]) {
-        actors.push({ y: c.y, draw: () => {
-          drawCharacter(c.x, c.y, 0, c.shirt, '#fef08a', c.walkPhase, -1, false);
-          drawCustomerMoodBubble(c);
-        }});
-      }
-    }
-    for (const ec of exitingCustomers) {
-      actors.push({ y: ec.y, draw: () => {
-        drawCharacter(ec.x, ec.y, 0, ec.shirt, '#bbf7d0', ec.walkPhase, Math.sign(ec.vx) || 1, false);
-      }});
-    }
-    const outfit = OUTFITS[state.outfitIndex];
-    actors.push({
-      y: player.y,
-      draw: () => {
-        drawCharacter(player.x, player.y, 0, outfit.primary, outfit.accent, player.walkPhase, player.facing, true);
-      }
-    });
-
-    actors.sort((a, b) => a.y - b.y);
-    for (const a of actors) a.draw();
-
-    // Automated Flying Cleaning Drones (rendered above ground actors)
-    for (const dr of drones) {
-      const ground = toScreen(dr.x, dr.y, 0);
-      const air = toScreen(dr.x, dr.y, dr.z);
-
-      // Shadow on floor
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.beginPath();
-      ctx.ellipse(ground.x, ground.y, 13 * s, 7 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Drone body
-      ctx.fillStyle = state.dronesEnabled ? '#0ea5e9' : '#64748b';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.6 * s;
-      ctx.beginPath();
-      ctx.roundRect(air.x - 14 * s, air.y - 8 * s, 28 * s, 16 * s, 6 * s);
-      ctx.fill();
-      ctx.stroke();
-
-      // Spinning rotor bar
-      const rotorW = (14 + Math.sin(dr.phase * 4) * 5) * s;
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 2 * s;
-      ctx.beginPath();
-      ctx.moveTo(air.x - rotorW, air.y - 10 * s);
-      ctx.lineTo(air.x + rotorW, air.y - 10 * s);
-      ctx.stroke();
-
-      if (dr.carrying > 0) {
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(air.x, air.y + 10 * s, 5 * s, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Floating popups
-    for (const p of popups) {
-      const pos = toScreen(p.x, p.y, p.z);
-      ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
-      ctx.fillStyle = p.color;
-      ctx.strokeStyle = '#1c1008';
-      ctx.lineWidth = 3 * s;
-      ctx.font = `800 ${Math.round(12 * s)}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.strokeText(p.text, pos.x, pos.y);
-      ctx.fillText(p.text, pos.x, pos.y);
-      ctx.globalAlpha = 1;
-    }
+  function projectToScreen(wx, wy, wz) {
+    const v = new THREE.Vector3(wx, wy, wz);
+    v.project(camera);
+    return {
+      x: (v.x * 0.5 + 0.5) * window.innerWidth,
+      y: (-v.y * 0.5 + 0.5) * window.innerHeight
+    };
   }
 
   let lastTime = performance.now();
-  function loop(now) {
+  function animate(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
-    update(dt);
-    render();
-    requestAnimationFrame(loop);
+    update(dt, now);
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
   }
-  requestAnimationFrame(loop);
+  requestAnimationFrame(animate);
 })();
 </script>
 </body>

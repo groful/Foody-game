@@ -1,10 +1,15 @@
-# CHAI WALA 3D (Standalone Browser Game)
+# CHAI WALA 3D — Premium Cafe Tycoon (Three.js WebGL)
 
-## How to Play
-1. Open `index.html` directly in Google Chrome (or any modern web browser). No server or external installation is required.
-2. **Move:** Use `WASD` or `Arrow Keys`, or click/tap anywhere on the shop floor.
-3. **Brew & Serve:** Walk near the **Chai Kettle** or **Samosa & Bun** station and press `Space` / `E` (or click nearby) to brew items onto your tray. Walk up to the front customer in **Queue A** or **Queue B** and press `Space` / `E` (or click) to serve matching orders.
-4. **Drones & 4 Corner Dustbins:** Two flying cleaning drones automatically collect floor litter and deposit it into the 4 corner dustbins (NW, NE, SW, SE). Toggle them on/off or upgrade them in **Upgrades**.
-5. **Dual-Line Queues & Moods:** Customers line up in Queue A and Queue B with facial mood indicators (`😊`, `😐`, `😠`) and patience bars.
-6. **Rush Hour & Bulk Scooter:** Trigger or ride **Rush Hour** for 1.5x payouts, and collect crates from the **Bulk Delivery Scooter** when it arrives.
-7. **TV Screens & Outfit Colors:** Watch the separate **Pending Orders** TV and **Animated Advertisement** TV on the back wall, and pick your Chai Wala outfit color swatch at the bottom.
+## How to Launch
+1. Extract this ZIP archive and open `index.html` in Google Chrome (Desktop or Android).
+2. Ensure an internet connection is active on first load so Three.js (`r128`) loads cleanly.
+
+## Features Included
+- **Genuine 3D WebGL Environment:** Beige tiled floor, solid opaque cream & peach walls (no roof so the interior stays 100% visible), wooden pedestals with white tabletops, orange & mustard chairs, soft bright lighting, and realistic shadows.
+- **Angled 45° Top-Down Camera:** Smoothly follows the player with subtle movement rotation and zero camera shake.
+- **Kitchen Stations & Serving Tray:** Brew **Masala Chai**, grill **Classic Burgers**, and bake **Cheese Pizzas** onto your 3D serving tray.
+- **Large Dark-Navy Kitchen Display System (KDS) TV:** Mounted on the back wall showing customer names, table numbers, food & quantity, green ready ticks (`✔`), and red late indicators (`●`).
+- **Separate Animated Burger Advertisement TV:** Displays `"TRY OUR DELICIOUS BURGER!"` with animated graphics.
+- **Bulk Pizza Delivery Rider & Scooter:** Arrives outside the entrance with random bulk orders of **10, 15, 20, or 30 pizzas**, countdown timer, automatic pizza box stacking, and coin + speed completion bonuses.
+- **4 Corner Dustbins & 3D Cleaning Drones:** Automated drones collect floor rubbish and deliver it to the 4 corner dustbins with speed upgrades.
+- **Mobile & Desktop Controls:** Large responsive virtual joystick + tap-to-walk + action button on Android/touchscreens, plus `WASD`/Arrow keys and `Space`/`F` on desktop.
